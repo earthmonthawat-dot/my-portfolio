@@ -7,14 +7,18 @@ import WorkHistoryRoundedIcon from '@mui/icons-material/WorkHistoryRounded';
 import CodeRoundedIcon from '@mui/icons-material/CodeRounded';
 import EmailRoundedIcon from '@mui/icons-material/EmailRounded';
 import LocalBarRoundedIcon from '@mui/icons-material/LocalBarRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import SportsEsportsRoundedIcon from '@mui/icons-material/SportsEsportsRounded';
 import SidebarItem from '../atoms/SidebarItem';
 
 export default function SidebarMenu() {
   const menuItems = [
     { label: 'Home', href: '/', icon: <HomeRoundedIcon /> },
-    { label: 'Projects', href: '/projects', icon: <WorkHistoryRoundedIcon /> },
+    // { label: 'Projects', href: '/projects', icon: <WorkHistoryRoundedIcon /> },
     { label: 'Drunk Deck 🍻', href: '/drinking-game', icon: <LocalBarRoundedIcon /> },
-    { label: 'Skills', href: '/skills', icon: <CodeRoundedIcon /> },
+    { label: 'หารบิล / โอนเงิน', href: '/bill-splitter', icon: <ReceiptLongRoundedIcon /> },
+    { label: 'Mini Games', href: '/mini-games', icon: <SportsEsportsRoundedIcon /> },
+    // { label: 'Skills', href: '/skills', icon: <CodeRoundedIcon /> },
     { label: 'Contact', href: '/contact', icon: <EmailRoundedIcon /> },
   ];
 

@@ -42,6 +42,7 @@ import GroupAddIcon from "@mui/icons-material/GroupAdd";
 import GavelIcon from "@mui/icons-material/Gavel";
 import LinkIcon from "@mui/icons-material/Link";
 import { colors } from "@/theme/theme";
+import { miniGames } from "@/modules/mini-games";
 
 // Standard 52-card ranks and suits
 type Suit = "hearts" | "diamonds" | "clubs" | "spades";
@@ -62,8 +63,22 @@ type Rank =
 type GameMode = "kings-cup" | "full-deck";
 type RulePreset = "standard" | "drinking";
 type BuddyMode = "replace" | "stack";
+type MiniGame = (typeof miniGames)[number]["id"] | "counting-number" | "custom";
+type MathQuestion = {
+  left: number;
+  right: number;
+  operator: "+" | "-" | "×";
+  answer: number;
+  options: number[];
+};
 type ActionType = "drink" | "game" | "rule" | "mate" | "cup";
 type RuleDefinition = { title: string; desc: string; actionType: ActionType };
+
+const randomMathInt = (max: number) => {
+  const bytes = new Uint32Array(1);
+  window.crypto.getRandomValues(bytes);
+  return bytes[0] % max;
+};
 
 interface Card {
   id: string;
@@ -248,10 +263,15 @@ export default function DrinkingGameModule() {
     "setup",
   );
   const [players, setPlayers] = useState<string[]>([
-    "Monthawat",
-    "Joy",
-    "Boy",
-    "Alice",
+    "Earth",
+    "Boat",
+    "Aris",
+    "Lekk",
+    "MIFFY",
+    "Kidnap",
+    "Ohm",
+    "Marky",
+    "Iicepp",
   ]);
   const [newPlayerName, setNewPlayerName] = useState("");
   const [activePlayerIndex, setActivePlayerIndex] = useState(0);
@@ -283,6 +303,30 @@ export default function DrinkingGameModule() {
   const [isCardFlipped, setIsCardFlipped] = useState(false);
   const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
   const [isRulesCustomizerOpen, setIsRulesCustomizerOpen] = useState(false);
+  const [isMiniGameOpen, setIsMiniGameOpen] = useState(false);
+  const [selectedMiniGame, setSelectedMiniGame] = useState<MiniGame | null>(
+    null,
+  );
+  const [miniGameEndsRound, setMiniGameEndsRound] = useState(false);
+  const [customMiniGameName, setCustomMiniGameName] = useState("");
+  const [customMiniGameRules, setCustomMiniGameRules] = useState("");
+  const [countingTarget, setCountingTarget] = useState(21);
+  const [countingNumber, setCountingNumber] = useState(0);
+  const [countingStarted, setCountingStarted] = useState(false);
+  const [countingTargetVisible, setCountingTargetVisible] = useState(false);
+  const [countingLoser, setCountingLoser] = useState("");
+  const [mathQuestion, setMathQuestion] = useState<MathQuestion>({
+    left: 8,
+    right: 7,
+    operator: "+",
+    answer: 15,
+    options: [15, 14, 16, 17],
+  });
+  const [mathTimeLeft, setMathTimeLeft] = useState(5);
+  const [mathScore, setMathScore] = useState(0);
+  const [mathGameStarted, setMathGameStarted] = useState(false);
+  const [mathGameOver, setMathGameOver] = useState(false);
+  const [mathPenalty, setMathPenalty] = useState("");
 
   // Special action form inputs
   const [selectedMate, setSelectedMate] = useState("");
@@ -291,7 +335,7 @@ export default function DrinkingGameModule() {
 
   // Auto-fill names for testing / quick start
   const handleAutoFill = () => {
-    setPlayers(["คุณเต๋า", "คุณก้อย", "คุณแอม", "คุณนัท", "คุณพี"]);
+    setPlayers(["A", "B", "C", "D", "E", "F", "G"]);
   };
 
   // Add new player
@@ -429,6 +473,9 @@ export default function DrinkingGameModule() {
   const handleCloseCardModal = () => {
     if (!currentCard) return;
 
+    const startsMiniGame =
+      currentCard.rank === "6" && rulePreset === "drinking";
+
     // Apply special actions
     if (currentCard.actionType === "mate" && selectedMate) {
       const activePlayer = players[activePlayerIndex];
@@ -466,13 +513,148 @@ export default function DrinkingGameModule() {
       return;
     }
 
-    if (gameMode === "full-deck" && deck.length === 1) {
+    if (gameMode === "full-deck" && deck.length === 0) {
+      if (startsMiniGame) {
+        setMiniGameEndsRound(true);
+        setIsMiniGameOpen(true);
+        return;
+      }
       setGameState("gameover");
+      return;
+    }
+
+    if (startsMiniGame) {
+      setMiniGameEndsRound(false);
+      setIsMiniGameOpen(true);
       return;
     }
 
     // Go to next player
     setActivePlayerIndex((activePlayerIndex + 1) % players.length);
+  };
+
+  const handleFinishMiniGame = () => {
+    setIsMiniGameOpen(false);
+    setSelectedMiniGame(null);
+    if (miniGameEndsRound) {
+      setMiniGameEndsRound(false);
+      setGameState("gameover");
+      return;
+    }
+    setActivePlayerIndex((activePlayerIndex + 1) % players.length);
+  };
+
+  const startCountingGame = () => {
+    setCountingNumber(0);
+    setCountingLoser("");
+    setCountingTargetVisible(false);
+    setCountingStarted(true);
+  };
+
+  const countNumbers = (amount: number) => {
+    if (!countingStarted || countingLoser) return;
+    const nextNumber = countingNumber + amount;
+    if (nextNumber >= countingTarget) {
+      setCountingNumber(nextNumber);
+      setCountingLoser(players[activePlayerIndex]);
+      return;
+    }
+    setCountingNumber(nextNumber);
+    setActivePlayerIndex((activePlayerIndex + 1) % players.length);
+  };
+
+  const openMiniGame = (miniGame: MiniGame) => {
+    setSelectedMiniGame(miniGame);
+    setCountingNumber(0);
+    setCountingStarted(false);
+    setCountingTargetVisible(false);
+    setCountingLoser("");
+    setMathQuestion({
+      left: 8,
+      right: 7,
+      operator: "+",
+      answer: 15,
+      options: [15, 14, 16, 17],
+    });
+    setMathTimeLeft(5);
+    setMathScore(0);
+    setMathGameStarted(false);
+    setMathGameOver(false);
+    setMathPenalty("");
+  };
+
+  const createMathQuestion = (): MathQuestion => {
+    const operator = (["+", "-", "×"] as const)[randomMathInt(3)];
+    const first = randomMathInt(operator === "×" ? 12 : 20) + 1;
+    const second = randomMathInt(operator === "×" ? 12 : 20) + 1;
+    const left = operator === "-" ? Math.max(first, second) : first;
+    const right = operator === "-" ? Math.min(first, second) : second;
+    const answer =
+      operator === "+"
+        ? left + right
+        : operator === "-"
+          ? left - right
+          : left * right;
+
+    // 1. สุ่มสร้างตัวเลือกหลอก 3 ข้อที่ไม่ซ้ำกัน และไม่ซ้ำกับคำตอบจริง
+    const wrongOptions = new Set<number>();
+    // สุ่มระยะห่างตั้งแต่ -5 ถึง +5 (ยกเว้น 0) เพื่อไม่ให้เกิด Pattern เรียงลำดับ
+    while (wrongOptions.size < 3) {
+      const offset = randomMathInt(10) - 5 || 1; // สุ่ม -5 ถึง +5 (ถ้าได้ 0 ให้เป็น 1)
+      const wrongVal = answer + offset;
+
+      if (wrongVal >= 0 && wrongVal !== answer) {
+        wrongOptions.add(wrongVal);
+      }
+    }
+
+    // 2. รวมคำตอบจริงและตัวเลือกหลอกเข้าอาเรย์เดียวกัน (4 ข้อ)
+    const options = [answer, ...Array.from(wrongOptions)];
+
+    // 3. สับเปลี่ยนตำแหน่งด้วย Fisher-Yates Shuffle (สุ่มสมบูรณ์แบบ ไร้ Pattern)
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+
+    return { left, right, operator, answer, options };
+  };
+
+  useEffect(() => {
+    if (selectedMiniGame !== "math-blitz" || !mathGameStarted || mathGameOver)
+      return;
+    const timer = window.setInterval(() => {
+      setMathTimeLeft((current) => {
+        if (current <= 0.1) {
+          setMathGameOver(true);
+          setMathPenalty("ตอบไม่ทัน! ดื่ม 1 อึก 🍺");
+          return 0;
+        }
+        return Math.round((current - 0.1) * 10) / 10;
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [mathGameOver, mathGameStarted, selectedMiniGame]);
+
+  const startMathGame = () => {
+    setMathQuestion(createMathQuestion());
+    setMathTimeLeft(5);
+    setMathScore(0);
+    setMathPenalty("");
+    setMathGameOver(false);
+    setMathGameStarted(true);
+  };
+
+  const answerMathQuestion = (answer: number) => {
+    if (!mathGameStarted || mathGameOver) return;
+    if (answer !== mathQuestion.answer) {
+      setMathGameOver(true);
+      setMathPenalty("ตอบผิด! ดื่มคู่กับคนซ้ายมือ 🥂");
+      return;
+    }
+    setMathScore((score) => score + 1);
+    setMathQuestion(createMathQuestion());
+    setMathTimeLeft(5);
   };
 
   // Reset/Restart Game
@@ -511,6 +693,13 @@ export default function DrinkingGameModule() {
 
   const getCardsForPlayer = (playerName: string) =>
     discardPile.filter((card) => card.drawnBy === playerName);
+
+  const getKingsForPlayer = (playerName: string) =>
+    getCardsForPlayer(playerName).filter((card) => card.rank === "K");
+
+  const selectedCatalogMiniGame = miniGames.find(
+    (game) => game.id === selectedMiniGame,
+  );
 
   return (
     <Box sx={{ py: 3, maxWidth: 1000, mx: "auto" }}>
@@ -709,7 +898,10 @@ export default function DrinkingGameModule() {
 
             <Grid size={{ xs: 12 }}>
               <FormControl fullWidth>
-                <InputLabel id="buddy-mode-label" sx={{ color: colors.textSecondary }}>
+                <InputLabel
+                  id="buddy-mode-label"
+                  sx={{ color: colors.textSecondary }}
+                >
                   รูปแบบบัดดี้
                 </InputLabel>
                 <Select
@@ -1072,19 +1264,29 @@ export default function DrinkingGameModule() {
                 </Typography>
                 <Typography
                   variant="caption"
-                  sx={{ color: colors.textSecondary, display: "block", mb: 1.5 }}
+                  sx={{
+                    color: colors.textSecondary,
+                    display: "block",
+                    mb: 1.5,
+                  }}
                 >
                   ใช้เพื่อรอดจากการดื่ม 1 ครั้ง หรือขอพักเข้าห้องน้ำ
                 </Typography>
                 {Object.entries(angelCards).length === 0 ? (
                   <Typography
                     variant="body2"
-                    sx={{ color: colors.textSecondary, textAlign: "center", py: 1 }}
+                    sx={{
+                      color: colors.textSecondary,
+                      textAlign: "center",
+                      py: 1,
+                    }}
                   >
                     ยังไม่มีใครถือการ์ดนางฟ้า
                   </Typography>
                 ) : (
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                  <Box
+                    sx={{ display: "flex", flexDirection: "column", gap: 1 }}
+                  >
                     {Object.entries(angelCards).map(([playerName, count]) => (
                       <Box
                         key={playerName}
@@ -1098,8 +1300,12 @@ export default function DrinkingGameModule() {
                           backgroundColor: "rgba(255,255,255,0.04)",
                         }}
                       >
-                        <Typography variant="body2" sx={{ color: colors.text, fontWeight: 700 }}>
-                          {playerName} <span style={{ color: "#facc15" }}>× {count}</span>
+                        <Typography
+                          variant="body2"
+                          sx={{ color: colors.text, fontWeight: 700 }}
+                        >
+                          {playerName}{" "}
+                          <span style={{ color: "#facc15" }}>× {count}</span>
                         </Typography>
                         <MuiButton
                           size="small"
@@ -1120,6 +1326,68 @@ export default function DrinkingGameModule() {
                     ))}
                   </Box>
                 )}
+              </Paper>
+
+              {/* King status dashboard */}
+              <Paper
+                sx={{
+                  p: 2.5,
+                  backgroundColor: "rgba(245, 158, 11, 0.06)",
+                  border: "1px solid rgba(245, 158, 11, 0.24)",
+                }}
+              >
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontFamily: "Outfit, sans-serif",
+                    fontWeight: 700,
+                    mb: 1.5,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                  }}
+                >
+                  👑 สถานะไพ่ K ({kingsCount}/4)
+                </Typography>
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                  {players.map((playerName) => {
+                    const playerKings = getKingsForPlayer(playerName);
+                    return (
+                      <Box
+                        key={playerName}
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 1,
+                          p: 1,
+                          borderRadius: "8px",
+                          backgroundColor: "rgba(255,255,255,0.04)",
+                        }}
+                      >
+                        <Typography
+                          variant="body2"
+                          sx={{ color: colors.text, fontWeight: 700 }}
+                        >
+                          {playerName}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: playerKings.length
+                              ? "#f59e0b"
+                              : colors.textSecondary,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {playerKings.length
+                            ? `${playerKings.length} ใบ: ${playerKings.map((card) => `${card.rank}${SUIT_SYMBOLS[card.suit]}`).join(", ")}`
+                            : "ยังไม่ได้ K"}
+                        </Typography>
+                      </Box>
+                    );
+                  })}
+                </Box>
               </Paper>
 
               {/* King's Cup Level Meter */}
@@ -1602,16 +1870,25 @@ export default function DrinkingGameModule() {
                   >
                     <Typography
                       variant="body2"
-                      sx={{ minWidth: 110, color: colors.text, fontWeight: 800 }}
+                      sx={{
+                        minWidth: 110,
+                        color: colors.text,
+                        fontWeight: 800,
+                      }}
                     >
                       {playerName} ({playerCards.length})
                     </Typography>
                     {playerCards.length === 0 ? (
-                      <Typography variant="body2" sx={{ color: colors.textSecondary }}>
+                      <Typography
+                        variant="body2"
+                        sx={{ color: colors.textSecondary }}
+                      >
                         ยังไม่ได้จั่วไพ่
                       </Typography>
                     ) : (
-                      <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
+                      <Box
+                        sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}
+                      >
                         {playerCards.map((card) => (
                           <Box
                             key={card.id}
@@ -2136,6 +2413,352 @@ export default function DrinkingGameModule() {
         </DialogContent>
       </Dialog>
 
+      {/* MINI GAME DIALOG */}
+      <Dialog
+        open={isMiniGameOpen}
+        onClose={handleFinishMiniGame}
+        maxWidth="sm"
+        fullWidth
+        slotProps={{
+          paper: {
+            style: {
+              backgroundColor: colors.paper,
+              border: `1px solid ${colors.border}`,
+              borderRadius: 16,
+            },
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            color: colors.text,
+            fontFamily: "Outfit, sans-serif",
+            fontWeight: 800,
+          }}
+        >
+          🎮 มินิเกมการ์ด 6
+        </DialogTitle>
+        <DialogContent>
+          {!selectedMiniGame ? (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+              <Typography sx={{ color: colors.textSecondary, mb: 1 }}>
+                เลือกเกมที่จะเล่น คนแพ้หรือคนที่ถูกเลือกต้องดื่มตามกติกา
+              </Typography>
+              {miniGames.map((game) => (
+                <MuiButton
+                  key={game.id}
+                  variant="outlined"
+                  onClick={() => openMiniGame(game.id)}
+                  sx={{
+                    justifyContent: "flex-start",
+                    p: 2,
+                    textAlign: "left",
+                    color: colors.text,
+                    borderColor: colors.border,
+                  }}
+                >
+                  {game.title}
+                </MuiButton>
+              ))}
+            </Box>
+          ) : (
+            <Box>
+              <Typography
+                variant="h5"
+                sx={{ color: "#fbbf24", fontWeight: 800, mb: 1.5 }}
+              >
+                {selectedCatalogMiniGame?.title}
+                {selectedMiniGame === "counting-number" && "🔢 นับเลขล่าตัวเลข"}
+                {selectedMiniGame === "custom" &&
+                  (customMiniGameName.trim() || "✨ มินิเกมที่คิดเอง")}
+              </Typography>
+              {selectedMiniGame === "math-blitz" ? (
+                !mathGameStarted ? (
+                  <Box
+                    sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+                  >
+                    <Typography sx={{ color: colors.text, lineHeight: 1.7 }}>
+                      ตอบโจทย์เลขให้ไวที่สุดภายใน 5 วินาที
+                      ตอบผิดหรือหมดเวลาจะจบเกมทันที
+                    </Typography>
+                    <MuiButton
+                      fullWidth
+                      variant="contained"
+                      onClick={startMathGame}
+                      sx={{
+                        py: 1.2,
+                        fontWeight: 800,
+                        background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                      }}
+                    >
+                      เริ่ม Math Blitz
+                    </MuiButton>
+                  </Box>
+                ) : mathGameOver ? (
+                  <Box sx={{ textAlign: "center" }}>
+                    <Typography
+                      sx={{
+                        color: "#fbbf24",
+                        fontSize: "2rem",
+                        fontWeight: 900,
+                      }}
+                    >
+                      {mathScore} คะแนน
+                    </Typography>
+                    <Typography
+                      sx={{ color: "#ef4444", fontWeight: 800, mt: 1 }}
+                    >
+                      {mathPenalty}
+                    </Typography>
+                    <MuiButton
+                      fullWidth
+                      variant="contained"
+                      onClick={handleFinishMiniGame}
+                      sx={{
+                        mt: 2,
+                        py: 1.2,
+                        fontWeight: 800,
+                        background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                      }}
+                    >
+                      จบเกม กลับไปเล่นไพ่ต่อ
+                    </MuiButton>
+                  </Box>
+                ) : (
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 2,
+                      textAlign: "center",
+                    }}
+                  >
+                    <Typography sx={{ color: "#fbbf24", fontWeight: 800 }}>
+                      เวลา {mathTimeLeft.toFixed(1)} วินาที · คะแนน {mathScore}
+                    </Typography>
+                    <Typography
+                      sx={{
+                        color: colors.text,
+                        fontSize: "2rem",
+                        fontWeight: 900,
+                      }}
+                    >
+                      {mathQuestion.left} {mathQuestion.operator}{" "}
+                      {mathQuestion.right} = ?
+                    </Typography>
+                    <Box
+                      sx={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(2, 1fr)",
+                        gap: 1,
+                      }}
+                    >
+                      {mathQuestion.options.map((option) => (
+                        <MuiButton
+                          key={option}
+                          variant="outlined"
+                          onClick={() => answerMathQuestion(option)}
+                          sx={{
+                            color: colors.text,
+                            borderColor: colors.border,
+                            py: 1.2,
+                          }}
+                        >
+                          {option}
+                        </MuiButton>
+                      ))}
+                    </Box>
+                  </Box>
+                )
+              ) : selectedMiniGame === "counting-number" ? (
+                !countingStarted ? (
+                  <Box
+                    sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+                  >
+                    <Typography sx={{ color: colors.text, lineHeight: 1.7 }}>
+                      ตั้งเลขเป้าหมายลับ แล้วผลัดกันนับได้ครั้งละ 1 ถึง 3 ตัว
+                      ใครนับโดนเลขเป้าหมายต้องดื่ม
+                    </Typography>
+                    <TextField
+                      type="number"
+                      label="เลขเป้าหมาย"
+                      value={countingTarget}
+                      onChange={(event) =>
+                        setCountingTarget(
+                          Math.max(3, Number(event.target.value) || 3),
+                        )
+                      }
+                      slotProps={{ htmlInput: { min: 0, max: 99 } }}
+                      sx={{
+                        "& .MuiInputBase-input": { color: colors.text },
+                        "& .MuiInputLabel-root": {
+                          color: colors.textSecondary,
+                        },
+                      }}
+                    />
+                    <MuiButton
+                      fullWidth
+                      variant="contained"
+                      onClick={startCountingGame}
+                      sx={{
+                        py: 1.2,
+                        fontWeight: 800,
+                        background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                      }}
+                    >
+                      เริ่มเกมนับเลข
+                    </MuiButton>
+                  </Box>
+                ) : (
+                  <Box
+                    sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+                  >
+                    <Typography sx={{ color: colors.textSecondary }}>
+                      ตาของคุณ {players[activePlayerIndex]} · เลขล่าสุด{" "}
+                      {countingNumber}
+                    </Typography>
+                    <Box sx={{ display: "flex", gap: 1 }}>
+                      {[1, 2, 3].map((amount) => (
+                        <MuiButton
+                          key={amount}
+                          fullWidth
+                          variant="outlined"
+                          disabled={Boolean(countingLoser)}
+                          onClick={() => countNumbers(amount)}
+                          sx={{
+                            color: colors.text,
+                            borderColor: colors.border,
+                          }}
+                        >
+                          +{amount} ตัว
+                        </MuiButton>
+                      ))}
+                    </Box>
+                    {countingTargetVisible ? (
+                      <Typography sx={{ color: "#fbbf24", fontWeight: 800 }}>
+                        เลขเป้าหมายคือ {countingTarget}
+                      </Typography>
+                    ) : (
+                      <MuiButton
+                        variant="text"
+                        onClick={() => setCountingTargetVisible(true)}
+                        sx={{ color: colors.textSecondary }}
+                      >
+                        เปิดดูเลขที่กำหนด
+                      </MuiButton>
+                    )}
+                    {countingLoser && (
+                      <Typography
+                        sx={{
+                          color: "#ef4444",
+                          fontWeight: 900,
+                          fontSize: "1.1rem",
+                        }}
+                      >
+                        คุณ {countingLoser} นับโดนเลข {countingTarget} แล้ว
+                        ดื่มเลย! 🍺
+                      </Typography>
+                    )}
+                    {countingLoser && (
+                      <MuiButton
+                        fullWidth
+                        variant="contained"
+                        onClick={handleFinishMiniGame}
+                        sx={{
+                          py: 1.2,
+                          fontWeight: 800,
+                          background:
+                            "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                        }}
+                      >
+                        จบเกม กลับไปเล่นไพ่ต่อ
+                      </MuiButton>
+                    )}
+                  </Box>
+                )
+              ) : (
+                <>
+                  {selectedMiniGame === "custom" && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 1.5,
+                        mb: 2,
+                      }}
+                    >
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="ชื่อมินิเกม"
+                        value={customMiniGameName}
+                        onChange={(event) =>
+                          setCustomMiniGameName(event.target.value)
+                        }
+                        sx={{
+                          "& .MuiInputBase-input": { color: colors.text },
+                          "& .MuiInputLabel-root": {
+                            color: colors.textSecondary,
+                          },
+                        }}
+                      />
+                      <TextField
+                        fullWidth
+                        multiline
+                        minRows={3}
+                        size="small"
+                        label="กติกามินิเกม"
+                        value={customMiniGameRules}
+                        onChange={(event) =>
+                          setCustomMiniGameRules(event.target.value)
+                        }
+                        sx={{
+                          "& .MuiInputBase-input": { color: colors.text },
+                          "& .MuiInputLabel-root": {
+                            color: colors.textSecondary,
+                          },
+                        }}
+                      />
+                    </Box>
+                  )}
+                  <Typography
+                    sx={{ color: colors.text, lineHeight: 1.7, mb: 2 }}
+                  >
+                    {selectedCatalogMiniGame?.rules}
+                    {selectedMiniGame === "custom" &&
+                      customMiniGameRules.trim()}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: colors.textSecondary }}
+                  >
+                    ผู้เล่นที่จั่วการ์ด 6: คุณ {players[activePlayerIndex]}
+                  </Typography>
+                  <MuiButton
+                    fullWidth
+                    variant="contained"
+                    onClick={handleFinishMiniGame}
+                    disabled={
+                      selectedMiniGame === "custom" &&
+                      (!customMiniGameName.trim() ||
+                        !customMiniGameRules.trim())
+                    }
+                    sx={{
+                      mt: 3,
+                      py: 1.2,
+                      fontWeight: 800,
+                      background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                    }}
+                  >
+                    จบมินิเกม และกลับไปจั่วไพ่
+                  </MuiButton>
+                </>
+              )}
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* DRAWN HISTORY DRAWER */}
       <Drawer
         anchor="right"
@@ -2262,7 +2885,11 @@ export default function DrinkingGameModule() {
                   </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ color: colors.primary, display: "block", fontWeight: 700 }}
+                    sx={{
+                      color: colors.primary,
+                      display: "block",
+                      fontWeight: 700,
+                    }}
                   >
                     ผู้จั่ว: {card.drawnBy ?? "ไม่ทราบชื่อ"}
                   </Typography>
