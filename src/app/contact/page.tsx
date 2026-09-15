@@ -1,14 +1,14 @@
+'use client';
+
 import SidebarLayout from '@/components/templates/SidebarLayout';
 import ContactModule from '@/modules/contact';
-
-export const metadata = {
-  title: 'Contact | Monthawat Portfolio',
-  description: 'Get in touch with Monthawat for collaborations or opportunities.',
-};
+import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function ContactPage() {
+  const { mode, toggleMode } = useAppTheme();
+
   return (
-    <SidebarLayout>
+    <SidebarLayout mode={mode} onToggleMode={toggleMode}>
       <ContactModule />
     </SidebarLayout>
   );

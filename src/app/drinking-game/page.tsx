@@ -1,15 +1,15 @@
+'use client';
+
 import SidebarLayout from '@/components/templates/SidebarLayout';
 import DrinkingGameModule from '@/modules/drinking-game';
-
-export const metadata = {
-  title: 'Drunk Deck 🍻 | Monthawat Portfolio',
-  description: 'Interactive party card game based on the classic King\'s Cup rules.',
-};
+import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function DrinkingGamePage() {
+  const { mode, toggleMode } = useAppTheme();
+
   return (
-    <SidebarLayout>
-      <DrinkingGameModule />
+    <SidebarLayout mode={mode} onToggleMode={toggleMode}>
+      <DrinkingGameModule mode={mode} />
     </SidebarLayout>
   );
 }

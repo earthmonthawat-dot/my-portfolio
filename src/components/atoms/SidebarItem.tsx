@@ -10,9 +10,10 @@ interface SidebarItemProps {
   label: string;
   icon: React.ReactNode;
   href: string;
+  collapsed?: boolean;
 }
 
-export default function SidebarItem({ label, icon, href }: SidebarItemProps) {
+export default function SidebarItem({ label, icon, href, collapsed = false }: SidebarItemProps) {
   const pathname = usePathname();
   const isActive = pathname === href || (href !== '/' && pathname.startsWith(href));
 
@@ -21,7 +22,8 @@ export default function SidebarItem({ label, icon, href }: SidebarItemProps) {
       <ListItemButton
         sx={{
           py: 1.5,
-          px: 3,
+          px: collapsed ? 1.5 : 3,
+          justifyContent: collapsed ? 'center' : 'flex-start',
           my: 0.5,
           borderRadius: 2,
           position: 'relative',
@@ -56,7 +58,7 @@ export default function SidebarItem({ label, icon, href }: SidebarItemProps) {
         <ListItemIcon
           className="mui-icon"
           sx={{
-            minWidth: 40,
+            minWidth: collapsed ? 0 : 40,
             color: isActive ? colors.primary : colors.textSecondary,
             transition: 'color 0.2s ease-in-out',
           }}
@@ -64,19 +66,21 @@ export default function SidebarItem({ label, icon, href }: SidebarItemProps) {
           {icon}
         </ListItemIcon>
         
-        <ListItemText
-          primary={
-            <Typography
-              sx={{
-                fontSize: '0.95rem',
-                fontWeight: isActive ? 600 : 500,
-                fontFamily: 'Outfit, sans-serif',
-              }}
-            >
-              {label}
-            </Typography>
-          }
-        />
+        {!collapsed && (
+          <ListItemText
+            primary={
+              <Typography
+                sx={{
+                  fontSize: '0.95rem',
+                  fontWeight: isActive ? 600 : 500,
+                  fontFamily: 'Outfit, sans-serif',
+                }}
+              >
+                {label}
+              </Typography>
+            }
+          />
+        )}
       </ListItemButton>
     </Link>
   );

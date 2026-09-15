@@ -1,15 +1,15 @@
-import SidebarLayout from "@/components/templates/SidebarLayout";
-import MiniGamesModule from "@/modules/mini-games";
+'use client';
 
-export const metadata = {
-  title: "Mini Games | Monthawat Portfolio",
-  description: "Choose and play party mini games without drawing cards.",
-};
+import SidebarLayout from '@/components/templates/SidebarLayout';
+import MiniGamesModule from '@/modules/mini-games';
+import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function MiniGamesPage() {
+  const { mode, toggleMode } = useAppTheme();
+
   return (
-    <SidebarLayout>
-      <MiniGamesModule />
+    <SidebarLayout mode={mode} onToggleMode={toggleMode}>
+      <MiniGamesModule mode={mode} />
     </SidebarLayout>
   );
 }

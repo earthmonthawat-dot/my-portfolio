@@ -1,39 +1,77 @@
 import { createTheme } from '@mui/material/styles';
 import { ThemeConfig, theme as antdTheme } from 'antd';
 
-// Shared design tokens
-export const colors = {
-  primary: '#6366f1', // Indigo
-  secondary: '#14b8a6', // Teal
-  background: '#0b0f19', // Modern solid dark background
-  paper: '#111827', // Card/Paper background
-  border: '#1f2937', // Subtle border
-  text: '#f9fafb', // Off-white
-  textSecondary: '#9ca3af', // Gray-400
-  success: '#10b981',
-  warning: '#f59e0b',
-  error: '#ef4444',
+export type AppThemeMode = 'light' | 'dark';
+
+export const appThemeTokens = {
+  dark: {
+    primary: '#6366f1',
+    secondary: '#14b8a6',
+    background: '#0b0f19',
+    paper: '#111827',
+    border: '#1f2937',
+    text: '#f9fafb',
+    textSecondary: '#9ca3af',
+    success: '#10b981',
+    warning: '#f59e0b',
+    error: '#ef4444',
+  },
+  light: {
+    primary: '#4f46e5',
+    secondary: '#0f766e',
+    background: '#f3f6fb',
+    paper: '#ffffff',
+    border: '#dfe5ef',
+    text: '#111827',
+    textSecondary: '#6b7280',
+    success: '#059669',
+    warning: '#d97706',
+    error: '#dc2626',
+  },
+} as const;
+
+export let activeThemeMode: AppThemeMode = 'dark';
+
+export const colors = new Proxy({ ...appThemeTokens.dark }, {
+  get(target, prop) {
+    const value = appThemeTokens[activeThemeMode][prop as keyof typeof appThemeTokens.dark];
+    if (typeof value !== 'undefined') {
+      return value;
+    }
+
+    return Reflect.get(target, prop);
+  },
+});
+
+export const getThemeColors = (mode: AppThemeMode) => appThemeTokens[mode];
+
+export const setThemeMode = (mode: AppThemeMode) => {
+  activeThemeMode = mode;
+  Object.assign(colors, appThemeTokens[mode]);
 };
 
-// MUI Dark Theme configuration
-export const muiTheme = createTheme({
+export const applyThemeColors = (mode: AppThemeMode) => {
+  setThemeMode(mode);
+};
+
+export const getMuiTheme = (mode: AppThemeMode) => createTheme({
   palette: {
-    mode: 'dark',
+    mode,
     primary: {
-      main: colors.primary,
+      main: appThemeTokens[mode].primary,
     },
     secondary: {
-      main: colors.secondary,
+      main: appThemeTokens[mode].secondary,
     },
     background: {
-      default: colors.background,
-      paper: colors.paper,
+      default: appThemeTokens[mode].background,
+      paper: appThemeTokens[mode].paper,
     },
     text: {
-      primary: colors.text,
-      secondary: colors.textSecondary,
+      primary: appThemeTokens[mode].text,
+      secondary: appThemeTokens[mode].textSecondary,
     },
-    divider: colors.border,
+    divider: appThemeTokens[mode].border,
   },
   typography: {
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
@@ -66,8 +104,8 @@ export const muiTheme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundImage: 'none', // Remove default MUI overlay gradient
-          border: `1px solid ${colors.border}`,
+          backgroundImage: 'none',
+          border: `1px solid ${appThemeTokens[mode].border}`,
           borderRadius: 12,
         },
       },
@@ -75,30 +113,32 @@ export const muiTheme = createTheme({
   },
 });
 
-// Ant Design Dark Theme configuration
-export const antdThemeConfig: ThemeConfig = {
-  algorithm: antdTheme.darkAlgorithm,
+export const getAntdThemeConfig = (mode: AppThemeMode): ThemeConfig => ({
+  algorithm: mode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
   token: {
-    colorPrimary: colors.primary,
-    colorBgBase: colors.background,
-    colorBgContainer: colors.paper,
-    colorBgLayout: colors.background,
-    colorBorderSecondary: colors.border,
-    colorBorder: colors.border,
-    colorTextBase: colors.text,
-    colorTextSecondary: colors.textSecondary,
+    colorPrimary: appThemeTokens[mode].primary,
+    colorBgBase: appThemeTokens[mode].background,
+    colorBgContainer: appThemeTokens[mode].paper,
+    colorBgLayout: appThemeTokens[mode].background,
+    colorBorderSecondary: appThemeTokens[mode].border,
+    colorBorder: appThemeTokens[mode].border,
+    colorTextBase: appThemeTokens[mode].text,
+    colorTextSecondary: appThemeTokens[mode].textSecondary,
     borderRadius: 8,
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
   },
   components: {
     Menu: {
-      colorItemBgSelected: 'rgba(99, 102, 241, 0.15)',
-      colorItemTextSelected: colors.primary,
-      colorItemBgActive: 'rgba(99, 102, 241, 0.1)',
-      colorActiveBarBorderSize: 0, // Disable the bar
+      colorItemBgSelected: mode === 'dark' ? 'rgba(99, 102, 241, 0.15)' : 'rgba(79, 70, 229, 0.08)',
+      colorItemTextSelected: appThemeTokens[mode].primary,
+      colorItemBgActive: mode === 'dark' ? 'rgba(99, 102, 241, 0.1)' : 'rgba(79, 70, 229, 0.06)',
+      colorActiveBarBorderSize: 0,
     },
     Card: {
-      colorBorderSecondary: colors.border,
+      colorBorderSecondary: appThemeTokens[mode].border,
     },
   },
-};
+});
+
+export const muiTheme = getMuiTheme('dark');
+export const antdThemeConfig = getAntdThemeConfig('dark');

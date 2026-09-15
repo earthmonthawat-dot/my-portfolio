@@ -1,14 +1,14 @@
+'use client';
+
 import SidebarLayout from '@/components/templates/SidebarLayout';
 import ProjectsModule from '@/modules/projects';
-
-export const metadata = {
-  title: 'Projects | Monthawat Portfolio',
-  description: 'Showcase of development projects built by Monthawat.',
-};
+import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function ProjectsPage() {
+  const { mode, toggleMode } = useAppTheme();
+
   return (
-    <SidebarLayout>
+    <SidebarLayout mode={mode} onToggleMode={toggleMode}>
       <ProjectsModule />
     </SidebarLayout>
   );

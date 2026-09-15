@@ -1,15 +1,15 @@
+'use client';
+
 import SidebarLayout from "@/components/templates/SidebarLayout";
 import BillSplitterModule from "@/modules/bill-splitter";
-
-export const metadata = {
-  title: "Bill Splitter | Monthawat Portfolio",
-  description: "Split food and drink bills and generate a PromptPay transfer QR code.",
-};
+import { useAppTheme } from '@/theme/ThemeProvider';
 
 export default function BillSplitterPage() {
+  const { mode, toggleMode } = useAppTheme();
+
   return (
-    <SidebarLayout>
-      <BillSplitterModule />
+    <SidebarLayout mode={mode} onToggleMode={toggleMode}>
+      <BillSplitterModule mode={mode} />
     </SidebarLayout>
   );
 }

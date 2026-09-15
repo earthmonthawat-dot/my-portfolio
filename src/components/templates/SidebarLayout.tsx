@@ -1,26 +1,45 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { Box, Drawer, IconButton, useTheme, useMediaQuery } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import Sidebar from '../organisms/Sidebar';
-import { colors } from '@/theme/theme';
+import { getThemeColors, type AppThemeMode } from '@/theme/theme';
+import { getStoredSession } from '@/lib/auth';
 
 interface SidebarLayoutProps {
   children: React.ReactNode;
+  mode: AppThemeMode;
+  onToggleMode: () => void;
 }
 
-export default function SidebarLayout({ children }: SidebarLayoutProps) {
+export default function SidebarLayout({ children, mode, onToggleMode }: SidebarLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const palette = getThemeColors(mode);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (pathname === '/login') {
+      return;
+    }
+
+    const session = getStoredSession();
+    if (!session) {
+      router.replace('/login');
+    }
+  }, [pathname, router]);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: colors.background }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: palette.background }}>
       {/* Mobile Top Navigation Header */}
       {isMobile && (
         <Box
@@ -30,8 +49,8 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
             left: 0,
             right: 0,
             height: 64,
-            backgroundColor: colors.paper,
-            borderBottom: `1px solid ${colors.border}`,
+            backgroundColor: palette.paper,
+            borderBottom: `1px solid ${palette.border}`,
             display: 'flex',
             alignItems: 'center',
             px: 2,
@@ -43,11 +62,11 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
             aria-label="open drawer"
             edge="start"
             onClick={handleDrawerToggle}
-            sx={{ mr: 2, color: colors.text }}
+            sx={{ mr: 2, color: palette.text }}
           >
             <MenuIcon />
           </IconButton>
-          <Box sx={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.2rem', color: colors.primary }}>
+          <Box sx={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.2rem', color: palette.primary }}>
             MT Portfolio
           </Box>
         </Box>
@@ -56,7 +75,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
       {/* Navigation Sidebar */}
       <Box
         component="nav"
-        sx={{ width: { md: 280 }, flexShrink: { md: 0 } }}
+        sx={{ width: { md: sidebarCollapsed ? 80 : 280 }, flexShrink: { md: 0 }, transition: 'width 0.25s ease' }}
       >
         {isMobile ? (
           /* Mobile Drawer Sidebar */
@@ -72,19 +91,19 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
               '& .MuiDrawer-paper': {
                 boxSizing: 'border-box',
                 width: 280,
-                backgroundColor: colors.paper,
-                borderRight: `1px solid ${colors.border}`,
+                backgroundColor: palette.paper,
+                borderRight: `1px solid ${palette.border}`,
               },
             }}
           >
             {/* Click item to close drawer in mobile */}
             <Box onClick={handleDrawerToggle}>
-              <Sidebar />
+              <Sidebar mode={mode} onToggleMode={onToggleMode} />
             </Box>
           </Drawer>
         ) : (
           /* Desktop Fixed Sidebar */
-          <Sidebar />
+          <Sidebar mode={mode} onToggleMode={onToggleMode} collapsed={sidebarCollapsed} onToggleCollapsed={() => setSidebarCollapsed((value) => !value)} />
         )}
       </Box>
 
@@ -93,7 +112,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
         component="main"
         sx={{
           flexGrow: 1,
-          width: { md: `calc(100% - 280px)` },
+          width: { md: `calc(100% - ${sidebarCollapsed ? 80 : 280}px)` },
           minHeight: '100vh',
           pt: { xs: '84px', md: 4 }, // Add top padding on mobile to avoid overlapping with top bar
           pb: 4,

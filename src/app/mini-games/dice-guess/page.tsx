@@ -128,7 +128,7 @@ export default function DiceGuessPage() {
         </button>
       </header>
 
-      <div className="flex flex-col items-center justify-center min-h-[300px] gap-6">
+      <div className="flex flex-col items-center justify-center min-h-75 gap-6">
         <motion.div
           onClick={rollDice}
           animate={

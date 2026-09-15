@@ -8,26 +8,32 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CodeIcon from '@mui/icons-material/Code';
 import StorageIcon from '@mui/icons-material/Storage';
 import PaletteIcon from '@mui/icons-material/Palette';
-import { colors } from '@/theme/theme';
+import { getThemeColors, type AppThemeMode } from '@/theme/theme';
 import SectionHeading from '@/components/atoms/SectionHeading';
 import GlassPanel from '@/components/atoms/GlassPanel';
 
-export default function HomeModule() {
+interface HomeModuleProps {
+  mode: AppThemeMode;
+}
+
+export default function HomeModule({ mode }: HomeModuleProps) {
+  const palette = getThemeColors(mode);
+  const isDark = mode === 'dark';
   const services = [
     {
       title: 'Frontend Development',
       description: 'Building responsive, state-of-the-art user interfaces using React, Next.js, and modern CSS strategies.',
-      icon: <CodeIcon sx={{ fontSize: 40, color: colors.primary }} />,
+      icon: <CodeIcon sx={{ fontSize: 40, color: palette.primary }} />,
     },
     {
       title: 'Performance & UX Engineering',
       description: 'Optimizing interfaces for speed, accessibility, and seamless interaction across devices and browsers.',
-      icon: <StorageIcon sx={{ fontSize: 40, color: colors.secondary }} />,
+      icon: <StorageIcon sx={{ fontSize: 40, color: palette.secondary }} />,
     },
     {
       title: 'Design Systems & UI Craft',
       description: 'Building scalable component libraries and polished interfaces with Ant Design, MUI, and thoughtful visual consistency.',
-      icon: <PaletteIcon sx={{ fontSize: 40, color: colors.success }} />,
+      icon: <PaletteIcon sx={{ fontSize: 40, color: palette.success }} />,
     },
   ];
 
@@ -47,7 +53,7 @@ export default function HomeModule() {
         <Typography
           variant="h6"
           sx={{
-            color: colors.primary,
+            color: palette.primary,
             fontWeight: 600,
             letterSpacing: '2px',
             textTransform: 'uppercase',
@@ -64,20 +70,20 @@ export default function HomeModule() {
             fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.5rem' },
             fontWeight: 800,
             fontFamily: 'Outfit, sans-serif',
-            color: colors.text,
+            color: palette.text,
             lineHeight: 1.1,
             mb: 3,
             maxWidth: 800,
           }}
         >
-          Crafting <span style={{ color: colors.primary }}>Modern Front-end</span> Experiences That Feel Effortless.
+          Crafting <span style={{ color: palette.primary }}>Modern Front-end</span> Experiences That Feel Effortless.
         </Typography>
 
         <Typography
           variant="body1"
           sx={{
             fontSize: { xs: '1rem', sm: '1.2rem' },
-            color: colors.textSecondary,
+            color: palette.textSecondary,
             fontFamily: 'Inter, sans-serif',
             maxWidth: 600,
             mb: 5,
@@ -88,8 +94,8 @@ export default function HomeModule() {
         </Typography>
 
         <Space size="middle">
-          {/* Ant Design Button mixed with MUI layout */}
-          <Link href="/projects">
+          {/* ป้องกันปัญหา HTML nesting error ด้วยการครอบสไตล์ไว้ที่ Link หรือใช้ href ในปุ่ม */}
+          <Link href="/projects" style={{ textDecoration: 'none' }}>
             <Button
               type="primary"
               size="large"
@@ -99,9 +105,9 @@ export default function HomeModule() {
                 fontSize: 16,
                 fontWeight: 600,
                 borderRadius: 8,
-                backgroundColor: colors.primary,
-                borderColor: colors.primary,
-                boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+                backgroundColor: palette.primary,
+                borderColor: palette.primary,
+                boxShadow: isDark ? '0 4px 14px rgba(99, 102, 241, 0.4)' : '0 4px 14px rgba(79, 70, 229, 0.2)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -110,7 +116,8 @@ export default function HomeModule() {
               View My Work <ArrowForwardIcon style={{ fontSize: 18 }} />
             </Button>
           </Link>
-          <Link href="/contact">
+
+          <Link href="/contact" style={{ textDecoration: 'none' }}>
             <Button
               size="large"
               style={{
@@ -119,9 +126,9 @@ export default function HomeModule() {
                 fontSize: 16,
                 fontWeight: 600,
                 borderRadius: 8,
-                color: colors.text,
-                backgroundColor: 'transparent',
-                borderColor: colors.border,
+                color: palette.text,
+                backgroundColor: isDark ? 'transparent' : 'rgba(255,255,255,0.7)',
+                borderColor: palette.border,
               }}
             >
               Contact Me
@@ -137,7 +144,6 @@ export default function HomeModule() {
         <Grid container spacing={3}>
           {services.map((service, index) => (
             <Grid size={{ xs: 12, md: 4 }} key={index}>
-              {/* Coexistence: MUI Paper card housing typography, but with solid theme styling */}
               <GlassPanel
                 sx={{
                   p: 4,
@@ -145,8 +151,8 @@ export default function HomeModule() {
                   transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                   '&:hover': {
                     transform: 'translateY(-6px)',
-                    borderColor: colors.primary,
-                    boxShadow: '0 10px 30px rgba(99, 102, 241, 0.1)',
+                    borderColor: palette.primary,
+                    boxShadow: isDark ? '0 10px 30px rgba(99, 102, 241, 0.1)' : '0 10px 30px rgba(79, 70, 229, 0.12)',
                   },
                 }}
               >
@@ -156,7 +162,7 @@ export default function HomeModule() {
                   sx={{
                     fontWeight: 700,
                     fontFamily: 'Outfit, sans-serif',
-                    color: colors.text,
+                    color: palette.text,
                     mb: 1.5,
                   }}
                 >
@@ -165,7 +171,7 @@ export default function HomeModule() {
                 <Typography
                   variant="body2"
                   sx={{
-                    color: colors.textSecondary,
+                    color: palette.textSecondary,
                     fontFamily: 'Inter, sans-serif',
                     lineHeight: 1.6,
                     fontSize: '0.95rem',
