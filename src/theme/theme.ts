@@ -5,32 +5,32 @@ export type AppThemeMode = 'light' | 'dark';
 
 export const appThemeTokens = {
   dark: {
-    primary: '#6366f1',
-    secondary: '#14b8a6',
-    background: '#0b0f19',
-    paper: '#111827',
-    border: '#1f2937',
-    text: '#f9fafb',
-    textSecondary: '#9ca3af',
-    success: '#10b981',
-    warning: '#f59e0b',
-    error: '#ef4444',
+    primary: '#ffffff',
+    secondary: '#ffffff',
+    background: '#000000',
+    paper: '#000000',
+    border: '#ffffff',
+    text: '#ffffff',
+    textSecondary: '#ffffff',
+    success: '#008000',
+    warning: '#ffa500',
+    error: '#ff0000',
   },
   light: {
-    primary: '#4f46e5',
-    secondary: '#0f766e',
-    background: '#f3f6fb',
+    primary: '#000000',
+    secondary: '#000000',
+    background: '#ffffff',
     paper: '#ffffff',
-    border: '#dfe5ef',
-    text: '#111827',
-    textSecondary: '#6b7280',
-    success: '#059669',
-    warning: '#d97706',
-    error: '#dc2626',
+    border: '#000000',
+    text: '#000000',
+    textSecondary: '#000000',
+    success: '#008000',
+    warning: '#ffa500',
+    error: '#ff0000',
   },
 } as const;
 
-export let activeThemeMode: AppThemeMode = 'dark';
+export let activeThemeMode: AppThemeMode = 'light';
 
 export const colors = new Proxy({ ...appThemeTokens.dark }, {
   get(target, prop) {
@@ -74,29 +74,62 @@ export const getMuiTheme = (mode: AppThemeMode) => createTheme({
     divider: appThemeTokens[mode].border,
   },
   typography: {
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+    fontFamily: 'var(--font-work-sans), sans-serif',
     h1: {
-      fontWeight: 800,
+      fontFamily: 'var(--font-archivo-black), sans-serif',
+      fontSize: '64px',
+      fontWeight: 400,
+      lineHeight: 1,
     },
     h2: {
-      fontWeight: 700,
+      fontFamily: 'var(--font-archivo-black), sans-serif',
+      fontSize: '48px',
+      fontWeight: 400,
+      lineHeight: 1.05,
     },
     h3: {
-      fontWeight: 700,
+      fontFamily: 'var(--font-archivo-black), sans-serif',
+      fontSize: '32px',
+      fontWeight: 400,
+      lineHeight: 1.1,
+    },
+    h4: {
+      fontFamily: 'var(--font-work-sans), sans-serif',
+      fontSize: '22px',
+      fontWeight: 600,
+      lineHeight: 1.2,
+    },
+    body1: {
+      fontFamily: 'var(--font-work-sans), sans-serif',
+      fontSize: '16px',
+      lineHeight: 1.6,
+    },
+    body2: {
+      fontFamily: 'var(--font-work-sans), sans-serif',
+      fontSize: '14px',
+      lineHeight: 1.5,
     },
     button: {
-      textTransform: 'none',
-      fontWeight: 600,
+      textTransform: 'uppercase',
+      letterSpacing: '2px',
+      fontWeight: 700,
     },
   },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
+          borderRadius: 0,
+          border: `3px solid ${appThemeTokens[mode].primary}`,
           boxShadow: 'none',
+          transition: 'none',
           '&:hover': {
             boxShadow: 'none',
+            backgroundColor: appThemeTokens[mode].background,
+            color: appThemeTokens[mode].primary,
+          },
+          '&:active': {
+            borderWidth: 5,
           },
         },
       },
@@ -105,8 +138,9 @@ export const getMuiTheme = (mode: AppThemeMode) => createTheme({
       styleOverrides: {
         root: {
           backgroundImage: 'none',
-          border: `1px solid ${appThemeTokens[mode].border}`,
-          borderRadius: 12,
+          border: `3px solid ${appThemeTokens[mode].border}`,
+          borderRadius: 0,
+          boxShadow: 'none',
         },
       },
     },
@@ -124,14 +158,14 @@ export const getAntdThemeConfig = (mode: AppThemeMode): ThemeConfig => ({
     colorBorder: appThemeTokens[mode].border,
     colorTextBase: appThemeTokens[mode].text,
     colorTextSecondary: appThemeTokens[mode].textSecondary,
-    borderRadius: 8,
-    fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+    borderRadius: 0,
+    fontFamily: 'var(--font-work-sans), sans-serif',
   },
   components: {
     Menu: {
-      colorItemBgSelected: mode === 'dark' ? 'rgba(99, 102, 241, 0.15)' : 'rgba(79, 70, 229, 0.08)',
-      colorItemTextSelected: appThemeTokens[mode].primary,
-      colorItemBgActive: mode === 'dark' ? 'rgba(99, 102, 241, 0.1)' : 'rgba(79, 70, 229, 0.06)',
+      colorItemBgSelected: appThemeTokens[mode].primary,
+      colorItemTextSelected: appThemeTokens[mode].background,
+      colorItemBgActive: appThemeTokens[mode].primary,
       colorActiveBarBorderSize: 0,
     },
     Card: {
@@ -140,5 +174,5 @@ export const getAntdThemeConfig = (mode: AppThemeMode): ThemeConfig => ({
   },
 });
 
-export const muiTheme = getMuiTheme('dark');
-export const antdThemeConfig = getAntdThemeConfig('dark');
+export const muiTheme = getMuiTheme('light');
+export const antdThemeConfig = getAntdThemeConfig('light');

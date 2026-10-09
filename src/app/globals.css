@@ -1,35 +1,53 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0b0f19;
-  --foreground: #f9fafb;
-  --surface: #111827;
-  --surface-soft: #1f2937;
-  --muted: #9ca3af;
+  --background: #ffffff;
+  --foreground: #000000;
+  --surface: #ffffff;
+  --surface-soft: #f0f0f0;
+  --muted: #000000;
+  --border: #000000;
+  --link: #0000ff;
+  --success: #008000;
+  --warning: #ffa500;
+  --error: #ff0000;
+  --border-thin: 1px;
+  --border-thick: 3px;
+  --border-heavy: 5px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --sp-5: 40px;
+  --sp-6: 64px;
+  --sp-7: 80px;
+  --sp-8: 120px;
 }
 
 html {
   height: 100%;
-  color-scheme: dark;
+  color-scheme: light;
   scroll-behavior: smooth;
 }
 
 html[data-theme='light'] {
   color-scheme: light;
-  --background: #f3f6fb;
-  --foreground: #111827;
+  --background: #ffffff;
+  --foreground: #000000;
   --surface: #ffffff;
-  --surface-soft: #e5e7eb;
-  --muted: #6b7280;
+  --surface-soft: #f0f0f0;
+  --muted: #000000;
+  --border: #000000;
 }
 
 html[data-theme='dark'] {
   color-scheme: dark;
-  --background: #0b0f19;
-  --foreground: #f9fafb;
-  --surface: #111827;
-  --surface-soft: #1f2937;
-  --muted: #9ca3af;
+  --background: #000000;
+  --foreground: #ffffff;
+  --surface: #000000;
+  --surface-soft: #000000;
+  --muted: #ffffff;
+  --border: #ffffff;
 }
 
 body {
@@ -38,69 +56,302 @@ body {
   min-height: 100vh;
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-outfit), var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-work-sans), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  transition: background-color 0.35s ease, color 0.35s ease;
-}
-
-html,
-body,
-div,
-span,
-button,
-input,
-textarea,
-select,
-label,
-svg,
-path,
-MuiButton-root,
-.ant-btn {
-  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
 }
 
 * {
   box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transition: none !important;
+  background-image: none !important;
 }
 
 a {
-  color: inherit;
-  text-decoration: none;
 }
 
-/* Custom modern scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0f19;
+  background: var(--background);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1f2937;
-  border-radius: 4px;
+  background: var(--foreground);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: var(--muted);
 }
 
-/* Base transitions for animations */
-.transition-all-ease {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+h1,
+h2,
+h3,
+.MuiTypography-h1,
+.MuiTypography-h2,
+.MuiTypography-h3 {
+  font-family: var(--font-archivo-black), sans-serif !important;
+  font-weight: 400 !important;
 }
 
-/* MUI and Antd global integration tweaks */
-.ant-layout {
+h1,
+.MuiTypography-h1 {
+  font-size: 64px !important;
+  line-height: 1 !important;
+}
+
+h2,
+.MuiTypography-h2 {
+  font-size: 48px !important;
+  line-height: 1.05 !important;
+}
+
+h3,
+.MuiTypography-h3 {
+  font-size: 32px !important;
+  line-height: 1.1 !important;
+}
+
+h4,
+.MuiTypography-h4 {
+  font-family: var(--font-work-sans), sans-serif !important;
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+
+button,
+.ant-btn,
+.MuiButton-root {
+  border: 3px solid currentColor !important;
+  border-radius: 0 !important;
+  font-family: var(--font-work-sans), sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 2px !important;
+  text-transform: uppercase !important;
+}
+
+.ant-btn-default,
+.MuiButton-outlined {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+.ant-btn-default:hover,
+.MuiButton-outlined:hover {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
+.ant-btn-primary,
+.MuiButton-containedPrimary {
+  background: var(--foreground) !important;
+  color: var(--background) !important;
+}
+
+.ant-btn-primary:hover,
+.MuiButton-containedPrimary:hover {
   background: var(--background) !important;
+  color: var(--foreground) !important;
 }
 
+button:disabled,
+.ant-btn:disabled,
+.MuiButton-root.Mui-disabled {
+  border-color: #cccccc !important;
+  background: #f5f5f5 !important;
+  color: #999999 !important;
+  cursor: not-allowed !important;
+}
+
+label,
+.MuiInputLabel-root,
+.ant-form-item-label > label {
+  color: var(--foreground) !important;
+  font-family: var(--font-archivo-black), sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  text-transform: uppercase;
+}
+
+input,
+textarea,
+select,
+.MuiInputBase-input,
+.ant-input,
+.ant-select-selector {
+  border-radius: 0 !important;
+  border: 3px solid var(--border) !important;
+  background: var(--surface-soft) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-space-mono), monospace !important;
+  font-size: 15px !important;
+}
+
+input:focus,
+textarea:focus,
+select:focus,
+.Mui-focused .MuiOutlinedInput-notchedOutline,
+.ant-input:focus,
+.ant-select-focused .ant-select-selector {
+  border-width: 5px !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.MuiPaper-root,
+.ant-card,
+.ant-card .ant-card-body {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.MuiPaper-root,
+.ant-card {
+  border: 3px solid var(--border) !important;
+  background: var(--surface) !important;
+}
+
+.MuiPaper-elevation,
+.ant-card-hoverable:hover {
+  border-width: 5px !important;
+}
+
+.MuiListItem-root,
+.ant-list-item {
+  border-bottom: 3px solid var(--border) !important;
+  padding-block: 12px !important;
+}
+
+.MuiListItemButton-root:hover,
+.ant-list-item:hover {
+  text-decoration: underline;
+}
+
+.MuiListItemButton-root.Mui-selected,
+.ant-menu-item-selected {
+  background: var(--foreground) !important;
+  color: var(--background) !important;
+}
+
+.MuiTooltip-tooltip,
+.ant-tooltip-inner {
+  max-width: 260px !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  background: #000000 !important;
+  color: #ffffff !important;
+  font-family: var(--font-space-mono), monospace !important;
+  font-size: 13px !important;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  padding: 0 !important;
+  border: 3px solid #000000 !important;
+  background: #ffffff !important;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+input[type='checkbox']:checked {
+  background: #000000 !important;
+}
+
+input[type='checkbox']:checked::after {
+  display: block;
+  width: 6px;
+  height: 11px;
+  margin: 0 4px;
+  border: solid #ffffff;
+  border-width: 0 3px 3px 0;
+  content: '';
+  transform: rotate(45deg);
+}
+
+input[type='radio'] {
+  border-radius: 50% !important;
+}
+
+input[type='radio']:checked {
+  background: #000000 !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  border-color: #cccccc !important;
+  background: #f5f5f5 !important;
+  cursor: not-allowed;
+}
+
+.MuiChip-colorSuccess,
+.ant-tag-success {
+  color: var(--success) !important;
+}
+
+.MuiChip-colorWarning,
+.ant-tag-warning {
+  color: var(--warning) !important;
+}
+
+.MuiChip-colorError,
+.ant-tag-error {
+  color: var(--error) !important;
+}
+
+.ant-layout,
 .ant-menu {
-  font-family: 'Outfit', 'Inter', sans-serif !important;
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-work-sans), sans-serif !important;
+}
+
+.ant-tooltip-arrow::before {
+  background: #000000 !important;
+}
+
+.ant-tag,
+.MuiChip-root {
+  border: 2px solid currentColor !important;
+  border-radius: 0 !important;
+  background: #ffffff !important;
+  font-family: var(--font-work-sans), sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: 1px !important;
+  text-transform: uppercase !important;
+}
+
+[style*='linear-gradient'] {
+  background-image: none !important;
+  background-color: var(--surface-soft) !important;
+  color: var(--foreground) !important;
+}
+
+@media (max-width: 600px) {
+  h1,
+  .MuiTypography-h1 {
+    font-size: 44px !important;
+  }
+
+  h2,
+  .MuiTypography-h2 {
+    font-size: 36px !important;
+  }
 }

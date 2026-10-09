@@ -62,7 +62,7 @@ export default function SkillsModule() {
       <SectionHeading
         eyebrow="Technical stack"
         title="Front-end Skills & Tools"
-        description="A focused view of the technologies and practices I use to build modern, responsive, and maintainable user interfaces."
+        description="Technologies I use across front-end development, APIs, and deployment."
       />
 
       {/* Skills Grid */}

@@ -28,7 +28,7 @@ interface AppThemeContextValue {
 }
 
 const AppThemeContext = createContext<AppThemeContextValue>({
-  mode: 'dark',
+  mode: 'light',
   setMode: () => undefined,
   toggleMode: () => undefined,
 });
@@ -41,11 +41,11 @@ interface AppThemeProviderProps {
 
 const getInitialTheme = (): AppThemeMode => {
   if (typeof window === 'undefined') {
-    return 'dark';
+    return 'light';
   }
 
-  const savedMode = window.localStorage.getItem('portfolio-theme');
-  return savedMode === 'light' || savedMode === 'dark' ? savedMode : 'dark';
+  const savedMode = window.localStorage.getItem('portfolio-theme-rawblock');
+  return savedMode === 'light' || savedMode === 'dark' ? savedMode : 'light';
 };
 
 function themeReducer(state: AppThemeState, action: AppThemeAction): AppThemeState {
@@ -65,7 +65,7 @@ export default function AppThemeProvider({ children }: AppThemeProviderProps) {
   useEffect(() => {
     document.documentElement.dataset.theme = state.mode;
     document.documentElement.style.colorScheme = state.mode;
-    window.localStorage.setItem('portfolio-theme', state.mode);
+    window.localStorage.setItem('portfolio-theme-rawblock', state.mode);
     applyThemeColors(state.mode);
   }, [state.mode]);
 

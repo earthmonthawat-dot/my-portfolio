@@ -22,17 +22,17 @@ export default function HomeModule({ mode }: HomeModuleProps) {
   const services = [
     {
       title: 'Frontend Development',
-      description: 'Building responsive, state-of-the-art user interfaces using React, Next.js, and modern CSS strategies.',
+      description: 'Responsive interfaces built with React, Next.js, and CSS.',
       icon: <CodeIcon sx={{ fontSize: 40, color: palette.primary }} />,
     },
     {
       title: 'Performance & UX Engineering',
-      description: 'Optimizing interfaces for speed, accessibility, and seamless interaction across devices and browsers.',
+      description: 'I work on page speed and accessibility across devices and browsers.',
       icon: <StorageIcon sx={{ fontSize: 40, color: palette.secondary }} />,
     },
     {
       title: 'Design Systems & UI Craft',
-      description: 'Building scalable component libraries and polished interfaces with Ant Design, MUI, and thoughtful visual consistency.',
+      description: 'I build reusable components and interface patterns with Ant Design and MUI.',
       icon: <PaletteIcon sx={{ fontSize: 40, color: palette.success }} />,
     },
   ];
@@ -76,7 +76,7 @@ export default function HomeModule({ mode }: HomeModuleProps) {
             maxWidth: 800,
           }}
         >
-          Crafting <span style={{ color: palette.primary }}>Modern Front-end</span> Experiences That Feel Effortless.
+          I build <span style={{ color: palette.primary }}>front-end interfaces.</span>
         </Typography>
 
         <Typography
@@ -90,10 +90,10 @@ export default function HomeModule({ mode }: HomeModuleProps) {
             lineHeight: 1.6,
           }}
         >
-          I am a Front-end Developer focused on creating responsive, high-performance interfaces with clean architecture, intuitive UX, and modern React-based workflows.
+          I build responsive web interfaces with React and Next.js. I focus on page speed and accessible interaction.
         </Typography>
 
-        <Space size="middle">
+        <Space size="middle" wrap>
           {/* ป้องกันปัญหา HTML nesting error ด้วยการครอบสไตล์ไว้ที่ Link หรือใช้ href ในปุ่ม */}
           <Link href="/projects" style={{ textDecoration: 'none' }}>
             <Button

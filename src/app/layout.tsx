@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from 'next/font/google';
+import { Archivo_Black, Space_Mono, Work_Sans } from 'next/font/google';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import AppThemeProvider from '@/theme/ThemeProvider';
 import "./globals.css";
 
-const inter = Inter({
+const archivoBlack = Archivo_Black({
   subsets: ['latin'],
-  variable: '--font-inter',
+  weight: '400',
+  variable: '--font-archivo-black',
   display: 'swap',
 });
 
-const outfit = Outfit({
+const workSans = Work_Sans({
   subsets: ['latin'],
-  variable: '--font-outfit',
+  variable: '--font-work-sans',
+  display: 'swap',
+});
+
+const spaceMono = Space_Mono({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-space-mono',
   display: 'swap',
 });
 
@@ -28,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+    <html lang="en" className={`${archivoBlack.variable} ${workSans.variable} ${spaceMono.variable}`}>
       <body>
         <AntdRegistry>
           <AppRouterCacheProvider>

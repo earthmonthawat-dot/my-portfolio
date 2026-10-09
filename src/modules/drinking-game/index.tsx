@@ -819,8 +819,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
               fontFamily: "Inter, sans-serif",
             }}
           >
-            เกมการ์ดวงเหล้า ดริ๊งก์ปาร์ตี้สุดมันส์
-            ปลุกกระแสปาร์ตี้ของคุณให้สนุกกว่าเดิม
+            เกมไพ่ King&apos;s Cup สำหรับเล่นเป็นกลุ่ม ปรับกติกาและรูปแบบการเล่นได้
           </Typography>
         </Box>
 

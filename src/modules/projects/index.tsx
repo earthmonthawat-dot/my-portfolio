@@ -23,7 +23,7 @@ export default function ProjectsModule() {
   const projects: Project[] = [
     {
       title: 'Drunk Deck (Drinking Card Game) 🍻',
-      description: 'A premium, interactive, and mobile-responsive drinking card game based on the classic "King\'s Cup" rules, customized for fun social gatherings with beautiful neon-party design and 3D card flipping animations.',
+      description: 'A King\'s Cup card game with 3D card flips, editable rules, and support for mobile screens.',
       category: 'frontend',
       tags: ['Next.js', 'TypeScript', 'CSS 3D', 'MUI', 'Ant Design'],
       gradient: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
@@ -111,7 +111,7 @@ export default function ProjectsModule() {
             maxWidth: 600,
           }}
         >
-          A curated selection of front-end projects that highlights my UI engineering, interaction design, and product-focused development approach.
+          Selected projects, with the tools and features behind each one.
         </Typography>
       </Box>
 

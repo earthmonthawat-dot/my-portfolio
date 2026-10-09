@@ -112,6 +112,7 @@ export default function SidebarLayout({ children, mode, onToggleMode }: SidebarL
         component="main"
         sx={{
           flexGrow: 1,
+          minWidth: 0,
           width: { md: `calc(100% - ${sidebarCollapsed ? 80 : 280}px)` },
           minHeight: '100vh',
           pt: { xs: '84px', md: 4 }, // Add top padding on mobile to avoid overlapping with top bar
