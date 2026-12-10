@@ -1,12 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import React, { useState } from 'react';
 import { Box, Drawer, IconButton, useTheme, useMediaQuery } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import Sidebar from '../organisms/Sidebar';
 import { getThemeColors, type AppThemeMode } from '@/theme/theme';
-import { getStoredSession } from '@/lib/auth';
 
 interface SidebarLayoutProps {
   children: React.ReactNode;
@@ -20,20 +18,6 @@ export default function SidebarLayout({ children, mode, onToggleMode }: SidebarL
   const palette = getThemeColors(mode);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const pathname = usePathname();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (pathname === '/login') {
-      return;
-    }
-
-    const session = getStoredSession();
-    if (!session) {
-      router.replace('/login');
-    }
-  }, [pathname, router]);
-
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
   };

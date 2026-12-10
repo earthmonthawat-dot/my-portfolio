@@ -5,28 +5,28 @@ export type AppThemeMode = 'light' | 'dark';
 
 export const appThemeTokens = {
   dark: {
-    primary: '#ffffff',
-    secondary: '#ffffff',
-    background: '#000000',
-    paper: '#000000',
-    border: '#ffffff',
-    text: '#ffffff',
-    textSecondary: '#ffffff',
-    success: '#008000',
-    warning: '#ffa500',
-    error: '#ff0000',
+    primary: '#e2a6a3',
+    secondary: '#a8c1d8',
+    background: '#111419',
+    paper: '#1b2026',
+    border: '#414951',
+    text: '#f1f2f4',
+    textSecondary: '#b5bdc6',
+    success: '#81b99a',
+    warning: '#e8bd76',
+    error: '#e58a87',
   },
   light: {
-    primary: '#000000',
-    secondary: '#000000',
-    background: '#ffffff',
-    paper: '#ffffff',
-    border: '#000000',
-    text: '#000000',
-    textSecondary: '#000000',
-    success: '#008000',
-    warning: '#ffa500',
-    error: '#ff0000',
+    primary: '#a74346',
+    secondary: '#547590',
+    background: '#f2f5f7',
+    paper: '#fbfcfd',
+    border: '#d5dfe7',
+    text: '#20242a',
+    textSecondary: '#5f6872',
+    success: '#39785b',
+    warning: '#a16b24',
+    error: '#b6403d',
   },
 } as const;
 
@@ -119,17 +119,16 @@ export const getMuiTheme = (mode: AppThemeMode) => createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 0,
-          border: `3px solid ${appThemeTokens[mode].primary}`,
+          borderRadius: 14,
+          border: `1px solid ${appThemeTokens[mode].border}`,
           boxShadow: 'none',
-          transition: 'none',
+          fontWeight: 650,
+          letterSpacing: '0.02em',
+          textTransform: 'none',
+          transition: 'transform 180ms ease, background-color 180ms ease, border-color 180ms ease',
           '&:hover': {
             boxShadow: 'none',
-            backgroundColor: appThemeTokens[mode].background,
-            color: appThemeTokens[mode].primary,
-          },
-          '&:active': {
-            borderWidth: 5,
+            transform: 'translateY(-1px)',
           },
         },
       },
@@ -137,9 +136,9 @@ export const getMuiTheme = (mode: AppThemeMode) => createTheme({
     MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundImage: 'none',
-          border: `3px solid ${appThemeTokens[mode].border}`,
-          borderRadius: 0,
+          backgroundImage: `linear-gradient(145deg, ${mode === 'dark' ? 'rgba(37, 41, 47, 0.82)' : 'rgba(255, 255, 255, 0.78)'}, ${mode === 'dark' ? 'rgba(27, 32, 38, 0.72)' : 'rgba(244, 247, 249, 0.72)'})`,
+          border: `1px solid ${appThemeTokens[mode].border}`,
+          borderRadius: 20,
           boxShadow: 'none',
         },
       },
@@ -158,7 +157,7 @@ export const getAntdThemeConfig = (mode: AppThemeMode): ThemeConfig => ({
     colorBorder: appThemeTokens[mode].border,
     colorTextBase: appThemeTokens[mode].text,
     colorTextSecondary: appThemeTokens[mode].textSecondary,
-    borderRadius: 0,
+    borderRadius: 14,
     fontFamily: 'var(--font-work-sans), sans-serif',
   },
   components: {
@@ -170,6 +169,15 @@ export const getAntdThemeConfig = (mode: AppThemeMode): ThemeConfig => ({
     },
     Card: {
       colorBorderSecondary: appThemeTokens[mode].border,
+    },
+    Button: {
+      borderRadius: 14,
+      fontWeight: 650,
+      controlHeight: 42,
+    },
+    Input: {
+      activeBorderColor: appThemeTokens[mode].secondary,
+      hoverBorderColor: appThemeTokens[mode].secondary,
     },
   },
 });

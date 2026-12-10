@@ -11,6 +11,8 @@ import PaletteIcon from '@mui/icons-material/Palette';
 import { getThemeColors, type AppThemeMode } from '@/theme/theme';
 import SectionHeading from '@/components/atoms/SectionHeading';
 import GlassPanel from '@/components/atoms/GlassPanel';
+import AgenticFactory3D from '@/components/ui/agentic-factory-3d';
+import styles from './home.module.css';
 
 interface HomeModuleProps {
   mode: AppThemeMode;
@@ -38,9 +40,10 @@ export default function HomeModule({ mode }: HomeModuleProps) {
   ];
 
   return (
-    <Box sx={{ py: 2 }}>
+    <Box className={styles.root} data-mode={mode} sx={{ py: 2 }}>
       {/* Hero Section */}
       <Box
+        className={styles.hero}
         sx={{
           display: 'flex',
           flexDirection: 'column',
@@ -52,6 +55,7 @@ export default function HomeModule({ mode }: HomeModuleProps) {
       >
         <Typography
           variant="h6"
+          className={styles.eyebrow}
           sx={{
             color: palette.primary,
             fontWeight: 600,
@@ -66,6 +70,7 @@ export default function HomeModule({ mode }: HomeModuleProps) {
         
         <Typography
           variant="h1"
+          className={styles.headline}
           sx={{
             fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.5rem' },
             fontWeight: 800,
@@ -76,7 +81,7 @@ export default function HomeModule({ mode }: HomeModuleProps) {
             maxWidth: 800,
           }}
         >
-          I build <span style={{ color: palette.primary }}>front-end interfaces.</span>
+          I build <span className={styles.accent}>front-end interfaces.</span>
         </Typography>
 
         <Typography
@@ -145,6 +150,7 @@ export default function HomeModule({ mode }: HomeModuleProps) {
           {services.map((service, index) => (
             <Grid size={{ xs: 12, md: 4 }} key={index}>
               <GlassPanel
+                className={styles.panel}
                 sx={{
                   p: 4,
                   height: '100%',
@@ -183,6 +189,11 @@ export default function HomeModule({ mode }: HomeModuleProps) {
             </Grid>
           ))}
         </Grid>
+      </Box>
+
+      <Box component="section" sx={{ mb: 8 }}>
+        <SectionHeading eyebrow="Interactive 3D" title="From Idea to Payment" />
+        <AgenticFactory3D height="clamp(560px, 78vh, 760px)" />
       </Box>
     </Box>
   );

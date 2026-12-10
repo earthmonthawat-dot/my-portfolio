@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, RotateCcw, Settings, UserRound, Volume2, VolumeX } from "lucide-react";
 import { Box, Button, IconButton, MenuItem, Select, TextField, Typography } from "@mui/material";
 import { useRouter } from "next/navigation";
+import { useVisitorName } from "@/components/atoms/VisitorGate";
 
 const randomChance = (chance: number) => {
   const bytes = new Uint32Array(1);
@@ -30,12 +31,13 @@ const playTone = (frequency: number, duration: number) => {
 
 export default function CrocodileDentistPage() {
   const router = useRouter();
+  const visitorName = useVisitorName();
   const [toothCount, setToothCount] = useState(20);
   const [trapTooth, setTrapTooth] = useState(() => Math.floor(Math.random() * 20));
   const [pressed, setPressed] = useState<number[]>([]);
   const [bittenBy, setBittenBy] = useState("");
   const [player, setPlayer] = useState("");
-  const [players, setPlayers] = useState<string[]>([]);
+  const [players, setPlayers] = useState<string[]>(() => visitorName ? [visitorName] : []);
   const [instantSnap, setInstantSnap] = useState(false);
   const [shake, setShake] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);

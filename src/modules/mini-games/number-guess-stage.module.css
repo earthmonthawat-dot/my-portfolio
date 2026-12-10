@@ -1,0 +1,77 @@
+.stage {
+  --background: #f6f8ff;
+  --foreground: #162448;
+  --surface: #eef2ff;
+  --surface-raised: #ffffff;
+  --surface-soft: #edf3ff;
+  --border: #c3cde5;
+  --muted: #465575;
+  --accent: #4338b8;
+  --warning: #8b4a00;
+  --success: #006b55;
+  --error: #a52046;
+  --glass-shadow: 0 20px 50px #304a8a1a;
+  color-scheme: light;
+  background:
+    radial-gradient(ellipse at 14% 0%, #e8e2ff 0%, transparent 46%),
+    radial-gradient(ellipse at 95% 15%, #d9eeff 0%, transparent 42%),
+    var(--background);
+}
+
+.stage :is(a, button, input):focus-visible {
+  outline: 2px solid var(--warning);
+  outline-offset: 3px;
+}
+
+.roomCode {
+  color: var(--accent);
+  font-size: clamp(1.8rem, 7vw, 3.6rem);
+  line-height: 1.15;
+}
+
+.question {
+  text-wrap: balance;
+}
+
+.guess {
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer {
+  color: var(--warning);
+  font-size: clamp(4rem, 20vw, 8rem);
+  line-height: .95;
+  font-variant-numeric: tabular-nums;
+}
+
+.modeCard {
+  background: linear-gradient(145deg, #e0efff, #ffffff);
+}
+
+.modeCard:nth-child(2) {
+  background: linear-gradient(145deg, #eee6ff, #fff7e8);
+}
+
+.progress {
+  width: 100%;
+  height: .65rem;
+  display: block;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--warning);
+}
+
+.progress::-webkit-progress-bar { background: var(--surface-soft); }
+.progress::-webkit-progress-value { background: var(--warning); transition: width .3s linear; }
+.progress::-moz-progress-bar { background: var(--warning); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .progress::-webkit-progress-value { transition: none !important; }
+}

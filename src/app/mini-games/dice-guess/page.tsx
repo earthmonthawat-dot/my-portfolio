@@ -2,47 +2,13 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, Dices, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Dices, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "antd";
 
-type DiceCount = 2 | 3;
-const randomInt = (max: number) => {
-  const bytes = new Uint32Array(1);
-  window.crypto.getRandomValues(bytes);
-  return bytes[0] % max;
-};
-
-function DiceFace({ value }: { value: number }) {
-  const positions: Record<number, number[]> = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8],
-  };
-  return (
-    <div className="grid h-full w-full grid-cols-3 grid-rows-3 gap-1 p-3">
-      {Array.from({ length: 9 }, (_, index) => (
-        <span
-          key={index}
-          className={`rounded-full ${positions[value].includes(index) ? (value === 1 ? "bg-red-500 shadow-[0_0_10px_#ef4444]" : "bg-zinc-900") : "bg-transparent"}`}
-        />
-      ))}
-    </div>
-  );
-}
-
 export default function DiceGuessPage() {
   const router = useRouter();
-  const [diceCount, setDiceCount] = useState<DiceCount>(3);
-  const [dice, setDice] = useState<number[]>([1, 1, 1]);
-  const [rolling, setRolling] = useState(false);
-  const [rollCount, setRollCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
-
-  const total = dice.reduce((sum, value) => sum + value, 0);
 
   const playRollSound = () => {
     if (!soundEnabled) return;
@@ -60,42 +26,18 @@ export default function DiceGuessPage() {
     gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.25);
     oscillator.connect(gain);
     gain.connect(context.destination);
+    oscillator.onended = () => void context.close();
     oscillator.start();
     oscillator.stop(context.currentTime + 0.25);
   };
 
-  const reset = () => {
-    setDice(Array(diceCount).fill(1));
-    setRollCount(0);
-  };
-
-  const changeDiceCount = () => {
-    const nextCount: DiceCount = diceCount === 2 ? 3 : 2;
-    setDiceCount(nextCount);
-    setDice(Array(nextCount).fill(1));
-    setRollCount(0);
-  };
-
-  const roll = () => {
-    if (rolling) return;
-    setRolling(true);
-    playRollSound();
-    window.setTimeout(() => {
-      const nextDice = Array.from(
-        { length: diceCount },
-        () => randomInt(6) + 1,
-      );
-      setDice(nextDice);
-      setRollCount((count) => count + 1);
-      setRolling(false);
-    }, 900);
-  };
   const [diceValue, setDiceValue] = useState(1);
   const [isRolling, setIsRolling] = useState(false);
 
   const rollDice = () => {
     if (isRolling) return;
     setIsRolling(true);
+    playRollSound();
 
     // สุ่มเลข 1-6
     const newValue = Math.floor(Math.random() * 6) + 1;

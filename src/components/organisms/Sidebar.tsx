@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React from "react";
+import Link from "next/link";
+import { useVisitorName } from "@/components/atoms/VisitorGate";
+import { VISIT_ADMIN_NAME } from "@/lib/visitor-profile";
 import { Box, Typography, Avatar, Divider, IconButton, Tooltip } from "@mui/material";
 import { Button } from "antd";
 import GitHubIcon from "@mui/icons-material/GitHub";
@@ -13,11 +15,7 @@ import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import SidebarMenu from "../molecules/SidebarMenu";
 import { getThemeColors, type AppThemeMode } from "@/theme/theme";
-import {
-  clearStoredSession,
-  getStoredSession,
-  type LoginSession,
-} from "@/lib/auth";
+import styles from "./sidebar.module.css";
 
 interface SidebarProps {
   mode: AppThemeMode;
@@ -28,19 +26,11 @@ interface SidebarProps {
 
 export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggleCollapsed }: SidebarProps) {
   const palette = getThemeColors(mode);
-  const [session, setSession] = useState<LoginSession | null>(() =>
-    getStoredSession(),
-  );
-  const router = useRouter();
-
-  const handleLogout = () => {
-    clearStoredSession();
-    setSession(null);
-    router.push("/login");
-  };
-
+  const canOpenLog = useVisitorName() === VISIT_ADMIN_NAME;
   return (
     <Box
+      className={styles.sidebar}
+      data-mode={mode}
       sx={{
         width: collapsed ? 80 : 280,
         height: "100vh",
@@ -56,6 +46,7 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
     >
       <Tooltip title={collapsed ? "ขยาย sidebar" : "ย่อ sidebar"} placement="right">
         <IconButton
+          className={styles.collapseButton}
           aria-label={collapsed ? "ขยาย sidebar" : "ย่อ sidebar"}
           onClick={onToggleCollapsed}
           sx={{ alignSelf: collapsed ? "center" : "flex-end", m: 1, color: palette.textSecondary }}
@@ -66,6 +57,7 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
 
       {/* Profile Section */}
       <Box
+        className={styles.profile}
         sx={{
           p: collapsed ? 1 : 3,
           display: "flex",
@@ -75,6 +67,7 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
         }}
       >
         <Avatar
+          className={styles.avatar}
           sx={{
             width: collapsed ? 48 : 80,
             height: collapsed ? 48 : 80,
@@ -88,9 +81,7 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
             fontFamily: "Outfit, sans-serif",
           }}
         >
-          {session?.username
-            ? String(session.username).trim().slice(0, 2).toUpperCase()
-            : "MT"}
+          MT
         </Avatar>
 
         {!collapsed && <Typography
@@ -102,7 +93,7 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
             letterSpacing: "0.5px",
           }}
         >
-          {session ? `Welcome, ${session.username}` : "Monthawat B."}
+          Monthawat B.
         </Typography>}
 
         {!collapsed && <Typography
@@ -114,21 +105,27 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
             mt: 0.5,
           }}
         >
-          {session ? "Logged in" : "Front end Developer"}
+          Front end Developer
         </Typography>}
       </Box>
 
-      <Divider sx={{ mx: 2, opacity: 0.5 }} />
+      <Divider className={styles.divider} sx={{ mx: 2, opacity: 0.5 }} />
 
       {/* Menu Navigation Section */}
-      <Box sx={{ flexGrow: 1, py: 3, px: 1, overflowY: "auto" }}>
+      <Box className={styles.menu} sx={{ flexGrow: 1, py: 3, px: 1, overflowY: "auto" }}>
         <SidebarMenu collapsed={collapsed} />
+        {canOpenLog && !collapsed && (
+          <Link href="/visit-logs" className="block px-4 py-2 text-sm font-semibold">
+            ประวัติการเข้าชม
+          </Link>
+        )}
       </Box>
 
-      <Divider sx={{ mx: 2, opacity: 0.5 }} />
+      <Divider className={styles.divider} sx={{ mx: 2, opacity: 0.5 }} />
 
       {/* Footer / Social Links Section */}
       <Box
+        className={styles.footer}
         sx={{
           p: collapsed ? 1 : 3,
           display: "flex",
@@ -160,28 +157,6 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
             {!collapsed && (mode === "dark" ? "Light" : "Dark")}
           </Button>
         </Box>
-
-        {session ? (
-          <Button
-            danger
-            onClick={handleLogout}
-            style={{
-              width: collapsed ? 48 : "100%",
-            }}
-          >
-            {collapsed ? "↪" : "Logout"}
-          </Button>
-        ) : (
-          <Button
-            type="primary"
-            onClick={() => router.push("/login")}
-            style={{
-              width: collapsed ? 48 : "100%",
-            }}
-          >
-            {collapsed ? "↪" : "Login"}
-          </Button>
-        )}
 
         {!collapsed && <Box sx={{ display: "flex", gap: 1 }}>
           <IconButton

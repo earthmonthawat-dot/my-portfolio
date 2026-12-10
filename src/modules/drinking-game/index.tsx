@@ -1,4 +1,5 @@
 "use client";
+import { useVisitorName } from "@/components/atoms/VisitorGate";
 import React, { useState, useEffect } from "react";
 import {
   Box,
@@ -43,6 +44,7 @@ import GavelIcon from "@mui/icons-material/Gavel";
 import LinkIcon from "@mui/icons-material/Link";
 import { colors } from "@/theme/theme";
 import { miniGames, type MiniGameId } from "@/modules/mini-games";
+import styles from "./drinking-game.module.css";
 
 // Standard 52-card ranks and suits
 type Suit = "hearts" | "diamonds" | "clubs" | "spades";
@@ -311,8 +313,46 @@ const SUIT_COLORS: Record<Suit, string> = {
   spades: "#a855f7", // Purple
 };
 
+const createMathQuestion = (): MathQuestion => {
+  const operator = (["+", "-", "×"] as const)[randomMathInt(3)];
+  const first = randomMathInt(operator === "×" ? 12 : 20) + 1;
+  const second = randomMathInt(operator === "×" ? 12 : 20) + 1;
+  const left = operator === "-" ? Math.max(first, second) : first;
+  const right = operator === "-" ? Math.min(first, second) : second;
+  const answer =
+    operator === "+"
+      ? left + right
+      : operator === "-"
+        ? left - right
+        : left * right;
+
+  // 1. สุ่มสร้างตัวเลือกหลอก 3 ข้อที่ไม่ซ้ำกัน และไม่ซ้ำกับคำตอบจริง
+  const wrongOptions = new Set<number>();
+  // สุ่มระยะห่างตั้งแต่ -5 ถึง +5 (ยกเว้น 0) เพื่อไม่ให้เกิด Pattern เรียงลำดับ
+  while (wrongOptions.size < 3) {
+    const offset = randomMathInt(10) - 5 || 1; // สุ่ม -5 ถึง +5 (ถ้าได้ 0 ให้เป็น 1)
+    const wrongVal = answer + offset;
+
+    if (wrongVal >= 0 && wrongVal !== answer) {
+      wrongOptions.add(wrongVal);
+    }
+  }
+
+  // 2. รวมคำตอบจริงและตัวเลือกหลอกเข้าอาเรย์เดียวกัน (4 ข้อ)
+  const options = [answer, ...Array.from(wrongOptions)];
+
+  // 3. สับเปลี่ยนตำแหน่งด้วย Fisher-Yates Shuffle (สุ่มสมบูรณ์แบบ ไร้ Pattern)
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = randomMathInt(i + 1);
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  return { left, right, operator, answer, options };
+};
+
 export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
   const palette = getThemeColors(mode);
+  const visitorName = useVisitorName();
   const isDark = mode === "dark";
   const shellBackground = isDark
     ? "rgba(17, 24, 39, 0.65)"
@@ -325,7 +365,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
     "setup",
   );
   const [players, setPlayers] = useState<string[]>([
-    "Earth",
+    visitorName || "Earth",
     "Boat",
     "Aris",
     "Lekk",
@@ -657,43 +697,6 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
     setMathPenalty("");
   };
 
-  const createMathQuestion = (): MathQuestion => {
-    const operator = (["+", "-", "×"] as const)[randomMathInt(3)];
-    const first = randomMathInt(operator === "×" ? 12 : 20) + 1;
-    const second = randomMathInt(operator === "×" ? 12 : 20) + 1;
-    const left = operator === "-" ? Math.max(first, second) : first;
-    const right = operator === "-" ? Math.min(first, second) : second;
-    const answer =
-      operator === "+"
-        ? left + right
-        : operator === "-"
-          ? left - right
-          : left * right;
-
-    // 1. สุ่มสร้างตัวเลือกหลอก 3 ข้อที่ไม่ซ้ำกัน และไม่ซ้ำกับคำตอบจริง
-    const wrongOptions = new Set<number>();
-    // สุ่มระยะห่างตั้งแต่ -5 ถึง +5 (ยกเว้น 0) เพื่อไม่ให้เกิด Pattern เรียงลำดับ
-    while (wrongOptions.size < 3) {
-      const offset = randomMathInt(10) - 5 || 1; // สุ่ม -5 ถึง +5 (ถ้าได้ 0 ให้เป็น 1)
-      const wrongVal = answer + offset;
-
-      if (wrongVal >= 0 && wrongVal !== answer) {
-        wrongOptions.add(wrongVal);
-      }
-    }
-
-    // 2. รวมคำตอบจริงและตัวเลือกหลอกเข้าอาเรย์เดียวกัน (4 ข้อ)
-    const options = [answer, ...Array.from(wrongOptions)];
-
-    // 3. สับเปลี่ยนตำแหน่งด้วย Fisher-Yates Shuffle (สุ่มสมบูรณ์แบบ ไร้ Pattern)
-    for (let i = options.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
-    }
-
-    return { left, right, operator, answer, options };
-  };
-
   useEffect(() => {
     if (selectedMiniGame !== "math-blitz" || !mathGameStarted || mathGameOver)
       return;
@@ -776,7 +779,11 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
   );
 
   return (
-    <Box sx={{ py: 3, maxWidth: 1000, mx: "auto" }}>
+    <Box
+      className={styles.root}
+      data-mode={mode}
+      sx={{ py: 3, maxWidth: 1000, mx: "auto" }}
+    >
       {/* HEADER SECTION */}
       <Box
         sx={{
@@ -789,6 +796,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
         <Box>
           <Typography
             variant="h3"
+            className={styles.title}
             sx={{
               fontSize: { xs: "2.0rem", md: "2.6rem" },
               fontWeight: 900,
@@ -1158,7 +1166,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                 sx={{ color: colors.textSecondary, mb: 3, lineHeight: 1.6 }}
               >
                 คุณสามารถปรับแต่งกติกาของการ์ดแต่ละใบได้ เช่น เปลี่ยนการ์ด A จาก
-                "ขวาขยับดริ๊งก์"
+                &quot;ขวาขยับดริ๊งก์&quot;
                 เป็นอย่างอื่นตามที่กลุ่มเพื่อนคุณตกลงกันได้ทันที
               </Typography>
 
@@ -1516,7 +1524,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       gap: 1,
                     }}
                   >
-                    🏆 แก้วพระราชา (King's Cup)
+                    🏆 แก้วพระราชา (King&apos;s Cup)
                   </Typography>
                   <Typography
                     variant="caption"
@@ -1800,17 +1808,13 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
 
                 {/* Top card deck back face */}
                 <Box
+                  className={styles.drawCardFace}
                   sx={{
                     position: "absolute",
                     top: 0,
                     left: 0,
                     width: "100%",
                     height: "100%",
-                    background:
-                      "linear-gradient(135deg, #3b0764 0%, #1e1b4b 50%, #030712 100%)",
-                    borderRadius: "16px",
-                    border: `2px solid rgba(236, 72, 153, 0.4)`,
-                    boxShadow: "0 10px 25px rgba(236, 72, 153, 0.25)",
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
@@ -1819,9 +1823,6 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                     transition: "all 0.2s ease-in-out",
                     "&:hover": {
                       transform: "translateY(-8px) scale(1.02)",
-                      boxShadow:
-                        "0 15px 35px rgba(236, 72, 153, 0.5), 0 0 15px rgba(139, 92, 246, 0.4)",
-                      borderColor: "rgba(236, 72, 153, 0.8)",
                     },
                   }}
                 >
@@ -2053,7 +2054,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                 คุณ {fourthKingLoser} คือผู้ล้างแค้นดริ๊งก์แก้วกลาง! 🍺
               </Typography>
               <Typography variant="body2" sx={{ color: colors.textSecondary }}>
-                จัดการยกล้อหรือกระดกหมดแก้วกลางโต๊ะ (King's Cup)
+                จัดการยกล้อหรือกระดกหมดแก้วกลางโต๊ะ (King&apos;s Cup)
                 เคลียร์ด่านเพื่อจบเกียรติยศสูงสุดรอบนี้!
               </Typography>
             </Box>
@@ -2157,64 +2158,49 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
 
       {/* 3D CARD DISPLAY DIALOG MODAL */}
       <Dialog
+        className={styles.cardDialog}
+        data-mode={mode}
         open={isCardModalOpen}
         onClose={handleDismissCardModal}
         maxWidth="xs"
         fullWidth
         slotProps={{
           paper: {
+            className: styles.cardDialogPaper,
             style: {
               backgroundColor: "transparent",
-              boxShadow: "none",
-              overflow: "visible",
             },
           },
         }}
       >
         <DialogContent
+          className={styles.cardDialogContent}
           sx={{
-            overflow: "visible",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            justifyContent: "center",
-            p: 0,
+            justifyContent: "flex-start",
             position: "relative",
           }}
         >
           <IconButton
+            className={styles.cardDialogClose}
             aria-label="ปิดหน้าต่างไพ่"
             onClick={handleDismissCardModal}
-            sx={{
-              position: "absolute",
-              top: -12,
-              right: -12,
-              zIndex: 20,
-              color: "#ffffff",
-              backgroundColor: "rgba(15, 23, 42, 0.78)",
-              border: "1px solid rgba(255,255,255,0.2)",
-              "&:hover": {
-                backgroundColor: "rgba(239, 68, 68, 0.9)",
-              },
-            }}
           >
             <CloseIcon fontSize="small" />
           </IconButton>
 
           {/* 3D Rotating Card Container */}
           <Box
+            className={styles.cardStage}
             sx={{
               perspective: "1000px",
-              width: 280,
-              height: 400,
-              mb: 3,
             }}
           >
             <Box
+              className={styles.card3d}
               sx={{
-                width: "100%",
-                height: "100%",
-                minHeight: 400,
                 position: "relative",
                 transformStyle: "preserve-3d",
                 transition:
@@ -2224,11 +2210,9 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
             >
               {/* CARD BACK SIDE */}
               <Box
+                className={`${styles.cardFace} ${styles.cardBack}`}
                 sx={{
                   position: "absolute",
-                  width: "100%",
-                  height: 400,
-                  minHeight: 400,
                   boxSizing: "border-box",
                   backfaceVisibility: "hidden",
                   background:
@@ -2267,12 +2251,10 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
               {/* CARD FRONT SIDE */}
               {currentCard && (
                 <Box
+                  className={`${styles.cardFace} ${styles.cardFront}`}
                   onClick={() => isCardFlipped && handleCloseCardModal()}
                   sx={{
                     position: "absolute",
-                    width: "100%",
-                    height: 400,
-                    minHeight: 400,
                     boxSizing: "border-box",
                     backfaceVisibility: "hidden",
                     backgroundColor: colors.paper,
@@ -2413,15 +2395,10 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
           {/* Interactive forms based on card type */}
           {currentCard && isCardFlipped && (
             <Paper
+              className={styles.cardActionPanel}
               elevation={0}
               sx={{
-                width: 320,
-                p: 2.5,
-                backgroundColor: "rgba(17,24,39,0.95)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: "16px",
                 textAlign: "center",
-                boxShadow: "0 10px 25px rgba(0,0,0,0.5)",
               }}
             >
               <Typography
@@ -2515,32 +2492,14 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
               {currentCard.rank === "6" && rulePreset === "drinking" ? (
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
                   <MuiButton
-                    variant="contained"
+                    variant="outlined"
                     fullWidth
                     onClick={() => handleCloseCardModal(true)}
                     sx={{
                       py: 1.2,
                       fontWeight: 700,
                       borderRadius: "8px",
-                      background:
-                        "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)",
-                      "&:hover": {
-                        background:
-                          "linear-gradient(135deg, #db2777 0%, #7c3aed 100%)",
-                      },
-                    }}
-                  >
-                    เลือกมินิเกม 🎮
-                  </MuiButton>
-                  <MuiButton
-                    variant="outlined"
-                    fullWidth
-                    onClick={() => handleCloseCardModal(false)}
-                    sx={{
-                      py: 1.2,
-                      fontWeight: 700,
-                      borderRadius: "8px",
-                      color: "#fff",
+                      color: colors.text,
                       borderColor: palette.border,
                       backgroundColor: isDark
                         ? "rgba(15, 23, 42, 0.78)"
@@ -2553,7 +2512,25 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       },
                     }}
                   >
-                    รับทราบและจั่วไพ่ใบต่อไป ➔
+                    เล่นมินิเกม (ไม่บังคับ) 🎮
+                  </MuiButton>
+                  <MuiButton
+                    variant="contained"
+                    fullWidth
+                    onClick={() => handleCloseCardModal(false)}
+                    sx={{
+                      py: 1.2,
+                      fontWeight: 700,
+                      borderRadius: "8px",
+                      background:
+                        "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)",
+                      "&:hover": {
+                        background:
+                          "linear-gradient(135deg, #db2777 0%, #7c3aed 100%)",
+                      },
+                    }}
+                  >
+                    จั่วไพ่ใบต่อไป ➔
                   </MuiButton>
                 </Box>
               ) : (
@@ -3016,7 +2993,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
               "&::-webkit-scrollbar": { width: "4px" },
             }}
           >
-            {discardPile.map((card, idx) => (
+            {discardPile.map((card) => (
               <Box
                 key={card.id}
                 sx={{

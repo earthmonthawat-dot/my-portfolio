@@ -1,0 +1,166 @@
+.sidebar {
+  --sidebar-ink: #22272d;
+  --sidebar-muted: #65717d;
+  --sidebar-glass: rgba(246, 248, 250, 0.76);
+  --sidebar-rim: rgba(255, 255, 255, 0.76);
+  --sidebar-accent: #a74346;
+  --sidebar-accent-cool: #547590;
+  color: var(--sidebar-ink) !important;
+  border-right: 1px solid rgba(117, 137, 154, 0.18) !important;
+  background-color: var(--sidebar-glass) !important;
+  background-image:
+    radial-gradient(ellipse at 5% 5%, rgba(194, 67, 63, 0.1), transparent 32%),
+    radial-gradient(ellipse at 100% 52%, rgba(111, 151, 194, 0.14), transparent 34%),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.58), rgba(232, 238, 243, 0.54)) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.62),
+    16px 0 50px -42px rgba(23, 37, 51, 0.5) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  overflow-y: auto;
+}
+
+.sidebar[data-mode="dark"] {
+  --sidebar-ink: #f0f2f4;
+  --sidebar-muted: #a9b2bb;
+  --sidebar-glass: rgba(21, 24, 29, 0.82);
+  --sidebar-rim: rgba(255, 255, 255, 0.13);
+  --sidebar-accent: #e2a6a3;
+  --sidebar-accent-cool: #a8c1d8;
+  border-right-color: rgba(255, 255, 255, 0.1) !important;
+  background-image:
+    radial-gradient(ellipse at 5% 5%, rgba(130, 48, 49, 0.18), transparent 32%),
+    radial-gradient(ellipse at 100% 52%, rgba(72, 106, 138, 0.2), transparent 34%),
+    linear-gradient(165deg, rgba(35, 39, 45, 0.88), rgba(16, 18, 22, 0.88)) !important;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.08),
+    18px 0 54px -42px rgba(0, 0, 0, 0.9) !important;
+}
+
+.profile {
+  color: var(--sidebar-ink);
+}
+
+.sidebar .avatar {
+  border: 1px solid var(--sidebar-rim) !important;
+  background-color: rgba(255, 255, 255, 0.38) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(211, 222, 232, 0.5)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 28px -18px rgba(30, 48, 66, 0.5) !important;
+}
+
+.sidebar[data-mode="dark"] .avatar {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(39, 46, 54, 0.52)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 28px -18px rgba(0, 0, 0, 0.9) !important;
+}
+
+.divider {
+  border-color: rgba(89, 108, 126, 0.18) !important;
+}
+
+.sidebar[data-mode="dark"] .divider {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.menu,
+.footer {
+  color: var(--sidebar-muted);
+}
+
+.sidebar :global(.ant-btn) {
+  border: 1px solid var(--sidebar-rim) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  transition: transform 180ms ease, background-color 180ms ease !important;
+}
+
+.sidebar :global(.ant-btn:hover) {
+  transform: translateY(-1px);
+}
+
+.sidebar :global(.ant-btn-primary) {
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  background-color: rgba(73, 104, 130, 0.9) !important;
+  background-image: linear-gradient(135deg, rgba(113, 147, 174, 0.94), rgba(53, 79, 101, 0.96)) !important;
+  color: #fff !important;
+}
+
+.sidebar[data-mode="dark"] :global(.ant-btn-primary) {
+  background-color: rgba(139, 166, 190, 0.92) !important;
+  background-image: linear-gradient(135deg, rgba(175, 198, 218, 0.94), rgba(95, 123, 148, 0.96)) !important;
+  color: #15191e !important;
+}
+
+.sidebar :global(.ant-btn-default) {
+  background-color: rgba(255, 255, 255, 0.58) !important;
+  color: var(--sidebar-ink) !important;
+}
+
+.sidebar[data-mode="dark"] :global(.ant-btn-default) {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: var(--sidebar-ink) !important;
+}
+
+.collapseButton {
+  border-radius: 12px !important;
+  color: var(--sidebar-muted) !important;
+}
+
+.collapseButton:hover {
+  background-color: rgba(255, 255, 255, 0.42) !important;
+}
+
+.sidebar[data-mode="dark"] .collapseButton:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar :global(.ant-btn) {
+    transition: none !important;
+  }
+}
+
+@media (max-height: 680px) {
+  .sidebar .profile {
+    padding: 12px 20px !important;
+  }
+
+  .sidebar .avatar {
+    width: 64px !important;
+    height: 64px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .sidebar .menu {
+    flex: 1 0 auto !important;
+    padding-block: 8px !important;
+  }
+
+  .sidebar .footer {
+    gap: 6px !important;
+    padding: 8px 16px !important;
+  }
+
+  .sidebar .collapseButton {
+    width: 36px;
+    height: 36px;
+    margin: 4px !important;
+  }
+
+  .sidebar :global(.ant-btn) {
+    min-height: 32px;
+    height: 32px;
+  }
+
+  .sidebar .footer :global(.MuiIconButton-root) {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sidebar .footer :global(.MuiTypography-caption) {
+    font-size: 0.65rem;
+  }
+}

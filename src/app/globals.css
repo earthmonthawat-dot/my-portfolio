@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #000000;
-  --surface: #ffffff;
-  --surface-soft: #f0f0f0;
-  --muted: #000000;
-  --border: #000000;
-  --link: #0000ff;
-  --success: #008000;
-  --warning: #ffa500;
-  --error: #ff0000;
+  --background: #f2f5f7;
+  --foreground: #20242a;
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-raised: rgba(255, 255, 255, 0.84);
+  --surface-soft: rgba(243, 246, 248, 0.84);
+  --muted: #5f6872;
+  --border: #d5dfe7;
+  --border-glass: rgba(255, 255, 255, 0.76);
+  --accent: #a74346;
+  --accent-cool: #547590;
+  --link: #496f8b;
+  --success: #39785b;
+  --warning: #a16b24;
+  --error: #b6403d;
+  --glass-blur: 22px;
+  --glass-shadow: 0 20px 52px -36px rgba(28, 43, 58, 0.44);
   --border-thin: 1px;
-  --border-thick: 3px;
-  --border-heavy: 5px;
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 16px;
@@ -30,47 +34,97 @@ html {
   scroll-behavior: smooth;
 }
 
-html[data-theme='light'] {
+html[data-theme="light"] {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #000000;
-  --surface: #ffffff;
-  --surface-soft: #f0f0f0;
-  --muted: #000000;
-  --border: #000000;
+  --background: #f2f5f7;
+  --foreground: #20242a;
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-raised: rgba(255, 255, 255, 0.84);
+  --surface-soft: rgba(243, 246, 248, 0.84);
+  --muted: #5f6872;
+  --border: #d5dfe7;
+  --border-glass: rgba(255, 255, 255, 0.76);
+  --accent: #a74346;
+  --accent-cool: #547590;
+  --link: #496f8b;
+  --success: #39785b;
+  --warning: #a16b24;
+  --error: #b6403d;
+  --glass-shadow: 0 20px 52px -36px rgba(28, 43, 58, 0.44);
 }
 
-html[data-theme='dark'] {
+html[data-theme="dark"] {
   color-scheme: dark;
-  --background: #000000;
-  --foreground: #ffffff;
-  --surface: #000000;
-  --surface-soft: #000000;
-  --muted: #ffffff;
-  --border: #ffffff;
+  --background: #111419;
+  --foreground: #f1f2f4;
+  --surface: rgba(27, 32, 38, 0.76);
+  --surface-raised: rgba(37, 41, 47, 0.84);
+  --surface-soft: rgba(36, 42, 49, 0.82);
+  --muted: #b5bdc6;
+  --border: #414951;
+  --border-glass: rgba(255, 255, 255, 0.15);
+  --accent: #e2a6a3;
+  --accent-cool: #a8c1d8;
+  --link: #b1cce2;
+  --success: #81b99a;
+  --warning: #e8bd76;
+  --error: #e58a87;
+  --glass-shadow: 0 22px 56px -34px rgba(0, 0, 0, 0.82);
 }
 
 body {
-  margin: 0;
-  padding: 0;
   min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
   background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse at 8% 4%, rgba(194, 67, 63, 0.08), transparent 32%),
+    radial-gradient(ellipse at 96% 26%, rgba(111, 151, 194, 0.12), transparent 38%);
   color: var(--foreground);
   font-family: var(--font-work-sans), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse at 8% 4%, rgba(130, 48, 49, 0.13), transparent 32%),
+    radial-gradient(ellipse at 96% 26%, rgba(72, 106, 138, 0.14), transparent 38%);
 }
 
 * {
   box-sizing: border-box;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  transition: none !important;
-  background-image: none !important;
 }
 
 a {
+  color: var(--link);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a,
+input,
+textarea,
+select,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent-cool);
+  outline-offset: 3px;
 }
 
 ::-webkit-scrollbar {
@@ -79,15 +133,14 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--background);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--foreground);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 42%, transparent);
+  background-clip: padding-box;
 }
 
 h1,
@@ -126,179 +179,191 @@ h4,
   line-height: 1.2 !important;
 }
 
-button,
-.ant-btn,
-.MuiButton-root {
-  border: 3px solid currentColor !important;
-  border-radius: 0 !important;
+.MuiPaper-root,
+.ant-card,
+.ant-modal-content,
+.ant-drawer-content,
+.ant-popover-inner,
+.ant-dropdown,
+.ant-select-dropdown,
+.MuiMenu-paper,
+.MuiPopover-paper {
+  border: 1px solid var(--border-glass) !important;
+  border-radius: 22px !important;
+  background-color: var(--surface) !important;
+  background-image: linear-gradient(145deg, var(--surface-raised), var(--surface)) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 5%, transparent),
+    var(--glass-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+}
+
+.ant-card .ant-card-body {
+  border-radius: inherit !important;
+  background-color: transparent !important;
+}
+
+.MuiDialog-root .MuiBackdrop-root,
+.MuiDrawer-root .MuiBackdrop-root {
+  background-color: rgba(14, 19, 25, 0.42) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.MuiButton-root,
+.ant-btn {
+  min-height: 40px;
+  border: 1px solid var(--border-glass) !important;
+  border-radius: 14px !important;
+  background-color: var(--surface-raised);
+  color: var(--foreground);
   font-family: var(--font-work-sans), sans-serif !important;
-  font-weight: 700 !important;
-  letter-spacing: 2px !important;
-  text-transform: uppercase !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 8px 20px -16px rgba(20, 32, 44, 0.6) !important;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease !important;
 }
 
-.ant-btn-default,
-.MuiButton-outlined {
-  background: #ffffff !important;
-  color: #000000 !important;
+.MuiButton-root:hover,
+.ant-btn:hover {
+  border-color: color-mix(in srgb, var(--accent-cool) 36%, var(--border)) !important;
+  background-color: var(--surface-raised);
+  color: var(--foreground);
+  transform: translateY(-1px);
 }
 
-.ant-btn-default:hover,
-.MuiButton-outlined:hover {
-  background: #000000 !important;
-  color: #ffffff !important;
+.MuiButton-contained,
+.ant-btn-primary {
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  background-color: var(--accent-cool) !important;
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent-cool) 72%, white), var(--accent-cool)) !important;
+  color: #fff !important;
 }
 
-.ant-btn-primary,
-.MuiButton-containedPrimary {
-  background: var(--foreground) !important;
-  color: var(--background) !important;
+.MuiButton-contained:hover,
+.ant-btn-primary:hover {
+  filter: brightness(1.06);
+  color: #fff !important;
 }
 
-.ant-btn-primary:hover,
-.MuiButton-containedPrimary:hover {
-  background: var(--background) !important;
+.MuiButton-outlined,
+.ant-btn-default {
+  background-color: var(--surface-raised) !important;
   color: var(--foreground) !important;
 }
 
-button:disabled,
+.MuiButton-text,
+.MuiIconButton-root {
+  color: var(--accent-cool);
+}
+
+.MuiButton-root.Mui-disabled,
 .ant-btn:disabled,
-.MuiButton-root.Mui-disabled {
-  border-color: #cccccc !important;
-  background: #f5f5f5 !important;
-  color: #999999 !important;
-  cursor: not-allowed !important;
-}
-
-label,
-.MuiInputLabel-root,
-.ant-form-item-label > label {
-  color: var(--foreground) !important;
-  font-family: var(--font-archivo-black), sans-serif !important;
-  font-size: 14px !important;
-  font-weight: 400 !important;
-  text-transform: uppercase;
-}
-
-input,
-textarea,
-select,
-.MuiInputBase-input,
-.ant-input,
-.ant-select-selector {
-  border-radius: 0 !important;
-  border: 3px solid var(--border) !important;
+button:disabled {
+  border-color: var(--border) !important;
   background: var(--surface-soft) !important;
+  color: var(--muted) !important;
+  cursor: not-allowed !important;
+  filter: none;
+  transform: none;
+}
+
+.MuiInputBase-root,
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  background-color: var(--surface-soft) !important;
   color: var(--foreground) !important;
-  font-family: var(--font-space-mono), monospace !important;
+  font-family: var(--font-work-sans), sans-serif !important;
   font-size: 15px !important;
 }
 
-input:focus,
-textarea:focus,
-select:focus,
+.MuiInputBase-input,
+.ant-input,
+input,
+textarea,
+select {
+  color: var(--foreground) !important;
+}
+
+.MuiInputBase-input::placeholder,
+.ant-input::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted) !important;
+  opacity: 0.72;
+}
+
+.MuiOutlinedInput-notchedOutline {
+  border-color: var(--border) !important;
+  border-radius: 12px !important;
+}
+
 .Mui-focused .MuiOutlinedInput-notchedOutline,
 .ant-input:focus,
+.ant-input-affix-wrapper-focused,
 .ant-select-focused .ant-select-selector {
-  border-width: 5px !important;
-  outline: none !important;
-  box-shadow: none !important;
+  border-color: var(--accent-cool) !important;
+  border-width: 1px !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-cool) 18%, transparent) !important;
 }
 
-.MuiPaper-root,
-.ant-card,
-.ant-card .ant-card-body {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-.MuiPaper-root,
-.ant-card {
-  border: 3px solid var(--border) !important;
-  background: var(--surface) !important;
-}
-
-.MuiPaper-elevation,
-.ant-card-hoverable:hover {
-  border-width: 5px !important;
+.MuiInputLabel-root,
+.ant-form-item-label > label {
+  color: var(--muted) !important;
+  font-family: var(--font-work-sans), sans-serif !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  text-transform: none;
 }
 
 .MuiListItem-root,
 .ant-list-item {
-  border-bottom: 3px solid var(--border) !important;
-  padding-block: 12px !important;
+  border-color: color-mix(in srgb, var(--border) 64%, transparent) !important;
+}
+
+.MuiListItemButton-root,
+.ant-menu-item,
+.ant-dropdown-menu-item {
+  border-radius: 12px !important;
+  transition: background-color 160ms ease, color 160ms ease !important;
 }
 
 .MuiListItemButton-root:hover,
-.ant-list-item:hover {
-  text-decoration: underline;
+.ant-menu-item:hover,
+.ant-dropdown-menu-item:hover {
+  background-color: color-mix(in srgb, var(--accent-cool) 10%, transparent) !important;
 }
 
 .MuiListItemButton-root.Mui-selected,
 .ant-menu-item-selected {
-  background: var(--foreground) !important;
-  color: var(--background) !important;
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--surface)) !important;
+  color: var(--accent) !important;
 }
 
-.MuiTooltip-tooltip,
-.ant-tooltip-inner {
-  max-width: 260px !important;
-  padding: 8px 12px !important;
-  border: 0 !important;
-  background: #000000 !important;
-  color: #ffffff !important;
-  font-family: var(--font-space-mono), monospace !important;
-  font-size: 13px !important;
-}
-
-input[type='checkbox'],
-input[type='radio'] {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  padding: 0 !important;
-  border: 3px solid #000000 !important;
-  background: #ffffff !important;
-  vertical-align: middle;
-  cursor: pointer;
-}
-
-input[type='checkbox']:checked {
-  background: #000000 !important;
-}
-
-input[type='checkbox']:checked::after {
-  display: block;
-  width: 6px;
-  height: 11px;
-  margin: 0 4px;
-  border: solid #ffffff;
-  border-width: 0 3px 3px 0;
-  content: '';
-  transform: rotate(45deg);
-}
-
-input[type='radio'] {
-  border-radius: 50% !important;
-}
-
-input[type='radio']:checked {
-  background: #000000 !important;
-  box-shadow: inset 0 0 0 3px #ffffff !important;
-}
-
-input[type='checkbox']:focus-visible,
-input[type='radio']:focus-visible {
-  outline: 2px solid #000000;
-  outline-offset: 2px;
-}
-
-input[type='checkbox']:disabled,
-input[type='radio']:disabled {
-  border-color: #cccccc !important;
-  background: #f5f5f5 !important;
-  cursor: not-allowed;
+.MuiChip-root,
+.ant-tag {
+  border: 1px solid var(--border-glass) !important;
+  border-radius: 999px !important;
+  background-color: color-mix(in srgb, var(--accent-cool) 10%, var(--surface)) !important;
+  color: var(--foreground);
+  font-family: var(--font-work-sans), sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
 }
 
 .MuiChip-colorSuccess,
@@ -316,32 +381,67 @@ input[type='radio']:disabled {
   color: var(--error) !important;
 }
 
-.ant-layout,
-.ant-menu {
-  background: var(--background) !important;
+.MuiTooltip-tooltip,
+.ant-tooltip-inner {
+  max-width: 280px !important;
+  padding: 8px 12px !important;
+  border: 1px solid var(--border-glass) !important;
+  border-radius: 12px !important;
+  background-color: var(--surface-raised) !important;
   color: var(--foreground) !important;
   font-family: var(--font-work-sans), sans-serif !important;
+  font-size: 13px !important;
+  box-shadow: var(--glass-shadow) !important;
 }
 
 .ant-tooltip-arrow::before {
-  background: #000000 !important;
+  background: var(--surface-raised) !important;
 }
 
-.ant-tag,
-.MuiChip-root {
-  border: 2px solid currentColor !important;
-  border-radius: 0 !important;
-  background: #ffffff !important;
-  font-family: var(--font-work-sans), sans-serif !important;
-  font-weight: 600 !important;
-  letter-spacing: 1px !important;
-  text-transform: uppercase !important;
-}
-
-[style*='linear-gradient'] {
-  background-image: none !important;
-  background-color: var(--surface-soft) !important;
+.ant-layout,
+.ant-menu {
+  background-color: transparent !important;
   color: var(--foreground) !important;
+  font-family: var(--font-work-sans), sans-serif !important;
+}
+
+.ant-tabs .ant-tabs-tab {
+  color: var(--muted);
+}
+
+.ant-tabs .ant-tabs-tab-active .ant-tabs-tab-btn,
+.ant-tabs .ant-tabs-tab:hover {
+  color: var(--accent) !important;
+}
+
+.ant-tabs .ant-tabs-ink-bar {
+  background: linear-gradient(90deg, var(--accent), var(--accent-cool)) !important;
+}
+
+.ant-progress-inner {
+  background-color: color-mix(in srgb, var(--muted) 14%, transparent) !important;
+}
+
+.ant-progress-bg {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-cool)) !important;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-cool);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 @media (max-width: 600px) {

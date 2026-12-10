@@ -82,7 +82,8 @@ export default function LinkSummaryModule() {
             placeholder="https://example.com/article"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
-            inputProps={{ maxLength: 2048 }}
+            // inputProps={{ maxLength: 2048 }}
+
             sx={{ mb: 2 }}
           />
 

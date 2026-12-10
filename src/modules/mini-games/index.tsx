@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import {
   Bolt,
   Calculate,
   Casino,
   CasinoOutlined,
   Close,
+  Groups,
   LocalFireDepartment,
   Numbers,
   PestControl,
@@ -34,7 +36,8 @@ export type MiniGameId =
   | "crocodile"
   | "dice-guess"
   | "counting-number"
-  | "math-blitz";
+  | "math-blitz"
+  | "number-guess";
 
 export type MiniGame = {
   id: MiniGameId;
@@ -108,9 +111,17 @@ export const miniGames: MiniGame[] = [
     description: "แก้โจทย์เลขให้ไวภายใน 5 วินาที",
     rules: "ตอบโจทย์เลขจากตัวเลือกให้ทันเวลา ตอบผิดหรือหมดเวลาต้องดื่ม",
   },
+  {
+    id: "number-guess",
+    title: "ทายเลขพร้อมกัน",
+    icon: <Groups />,
+    description: "ทายเลขให้ใกล้ที่สุด เลือกเล่นต่อเนื่องหรือแข่งจับเวลา 3 ข้อ",
+    rules: "ในหนึ่งห้องมีคนตั้งโจทย์ได้ 1 คน ตั้งเลขลับ 1–100 แล้วให้คนอื่นส่งคำทาย เมื่อคนตั้งโจทย์เฉลย คนที่ใกล้ที่สุดได้ 1 คะแนน ทายถูกเป๊ะได้ 2 คะแนน เล่นต่อได้ไม่จำกัด",
+  },
 ];
 
 export default function MiniGamesModule({ mode }: { mode: AppThemeMode }) {
+  const router = useRouter();
   const palette = getThemeColors(mode);
   const isDark = mode === "dark";
   const [selectedGame, setSelectedGame] = useState<MiniGame | null>(null);
@@ -133,8 +144,8 @@ export default function MiniGamesModule({ mode }: { mode: AppThemeMode }) {
             <Box sx={{ color: palette.warning, mb: 1 }}>{game.icon}</Box>
             <Typography variant="h6" sx={{ color: palette.text, fontWeight: 800 }}>{game.title}</Typography>
             <Typography variant="body2" sx={{ color: palette.textSecondary, mt: 1, flexGrow: 1 }}>{game.description}</Typography>
-            <Button variant="contained" startIcon={<PlayArrow />} onClick={() => setSelectedGame(game)} sx={{ mt: 2, backgroundColor: palette.warning, color: isDark ? "#171717" : "#ffffff", fontWeight: 800 }}>
-              ดูกติกาและเริ่ม
+            <Button variant="contained" startIcon={<PlayArrow />} onClick={() => game.id === "number-guess" ? router.push("/mini-games/number-guess/modes") : setSelectedGame(game)} sx={{ mt: 2, backgroundColor: palette.warning, color: isDark ? "#171717" : "#ffffff", fontWeight: 800 }}>
+              {game.id === "number-guess" ? "เลือกโหมด" : "ดูวิธีเล่น"}
             </Button>
           </Paper>
         ))}
@@ -150,7 +161,7 @@ export default function MiniGamesModule({ mode }: { mode: AppThemeMode }) {
             <DialogContent>
               <Typography sx={{ color: palette.text, lineHeight: 1.8, mb: 2 }}>{selectedGame.rules}</Typography>
               <Button fullWidth variant="contained" onClick={() => setSelectedGame(null)} sx={{ background: "linear-gradient(135deg, #ec4899, #8b5cf6)", fontWeight: 800 }}>
-                จบเกมและกลับไปเมนู
+                ปิด
               </Button>
             </DialogContent>
           </>

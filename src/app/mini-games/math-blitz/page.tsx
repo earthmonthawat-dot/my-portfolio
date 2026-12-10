@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { ArrowLeft, Brain, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowLeft, Brain, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "antd";
 type Operator = "+" | "-" | "×";
@@ -65,7 +65,7 @@ const makeQuestion = (previousCorrectPosition = -1): Question => {
   }
 
   // รวมตัวเลือกและสับเปลี่ยนตำแหน่งอย่างจริงจัง
-  let options = shuffleArray([answer, ...Array.from(distractorsSet)]);
+  const options = shuffleArray([answer, ...Array.from(distractorsSet)]);
   let correctPosition = options.indexOf(answer);
 
   // ป้องกันคำตอบถูกโผล่ตำแหน่งเดิมซ้ำกับข้อที่แล้ว

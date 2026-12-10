@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import { colors } from '@/theme/theme';
+import styles from './sidebar-item.module.css';
 
 interface SidebarItemProps {
   label: string;
@@ -20,6 +21,9 @@ export default function SidebarItem({ label, icon, href, collapsed = false }: Si
   return (
     <Link href={href} style={{ textDecoration: 'none', color: 'inherit', width: '100%' }}>
       <ListItemButton
+        className={styles.item}
+        data-active={isActive}
+        data-collapsed={collapsed}
         sx={{
           py: 1.5,
           px: collapsed ? 1.5 : 3,
@@ -40,21 +44,6 @@ export default function SidebarItem({ label, icon, href, collapsed = false }: Si
           },
         }}
       >
-        {/* Left active line indicator */}
-        {isActive && (
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: '15%',
-              height: '70%',
-              width: '4px',
-              backgroundColor: colors.primary,
-              borderRadius: '0 4px 4px 0',
-            }}
-          />
-        )}
-        
         <ListItemIcon
           className="mui-icon"
           sx={{
