@@ -82,7 +82,7 @@ export default function SidebarLayout({ children, mode, onToggleMode }: SidebarL
           >
             {/* Click item to close drawer in mobile */}
             <Box onClick={handleDrawerToggle}>
-              <Sidebar mode={mode} onToggleMode={onToggleMode} />
+              <Sidebar mode={mode} onToggleMode={onToggleMode} onThemeComplete={() => setMobileOpen(false)} />
             </Box>
           </Drawer>
         ) : (

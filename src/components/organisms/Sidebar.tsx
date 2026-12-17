@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useVisitorName } from "@/components/atoms/VisitorGate";
 import { VISIT_ADMIN_NAME } from "@/lib/visitor-profile";
@@ -20,11 +21,51 @@ import styles from "./sidebar.module.css";
 interface SidebarProps {
   mode: AppThemeMode;
   onToggleMode: () => void;
+  onThemeComplete?: () => void;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
 }
 
-export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggleCollapsed }: SidebarProps) {
+export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed = false, onToggleCollapsed }: SidebarProps) {
+  const [previousMode, setPreviousMode] = React.useState<AppThemeMode | null>(null);
+  const buttonMode = previousMode ?? mode;
+  const buttonPalette = getThemeColors(buttonMode);
+
+  function changeTheme(button: HTMLElement) {
+    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onToggleMode();
+      onThemeComplete?.();
+      return;
+    }
+
+    const root = document.documentElement;
+    if (root.classList.contains("theme-wipe")) return;
+
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const circle = (size: number) => `circle(${size}px at ${x}px ${y}px)`;
+
+    setPreviousMode(mode);
+    root.classList.add("theme-wipe");
+    const transition = document.startViewTransition(() => flushSync(onToggleMode));
+    transition.ready.then(() => {
+      root.animate(
+        { clipPath: [circle(0), circle(radius)] },
+        { pseudoElement: "::view-transition-new(root)", duration: 1200, easing: "cubic-bezier(.65,0,.35,1)" },
+      );
+    }).catch(() => {
+      // A skipped transition still applies the new theme.
+    });
+    const cleanup = () => {
+      root.classList.remove("theme-wipe");
+      setPreviousMode(null);
+      onThemeComplete?.();
+    };
+    transition.finished.then(cleanup, cleanup);
+  }
+
   const palette = getThemeColors(mode);
   const canOpenLog = useVisitorName() === VISIT_ADMIN_NAME;
   return (
@@ -136,25 +177,29 @@ export default function Sidebar({ mode, onToggleMode, collapsed = false, onToggl
       >
         <Box sx={{ display: "flex", width: "100%", gap: 1, justifyContent: "center" }}>
           <Button
-            type={mode === "dark" ? "default" : "primary"}
+            type={buttonMode === "dark" ? "default" : "primary"}
             icon={
-              mode === "dark" ? (
+              buttonMode === "dark" ? (
                 <LightModeRoundedIcon />
               ) : (
                 <DarkModeRoundedIcon />
               )
             }
-            onClick={onToggleMode}
+            aria-disabled={previousMode !== null}
+            onClick={(event) => {
+              event.stopPropagation();
+              changeTheme(event.currentTarget);
+            }}
             style={{
               width: collapsed ? 48 : "100%",
-              borderColor: palette.border,
-              color: palette.text,
-              backgroundColor: palette.background,
+              borderColor: buttonPalette.border,
+              color: buttonPalette.text,
+              backgroundColor: buttonPalette.background,
               boxShadow: "none",
               transition: "all 0.3s ease",
             }}
           >
-            {!collapsed && (mode === "dark" ? "Light" : "Dark")}
+            {!collapsed && (buttonMode === "dark" ? "Light" : "Dark")}
           </Button>
         </Box>
 

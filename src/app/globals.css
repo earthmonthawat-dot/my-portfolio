@@ -455,3 +455,20 @@ input[type="radio"] {
     font-size: 36px !important;
   }
 }
+
+/* Capture the final theme colors before revealing the new snapshot. */
+html.theme-wipe *,
+html.theme-wipe *::before,
+html.theme-wipe *::after {
+  transition: none !important;
+}
+
+html.theme-wipe::view-transition-old(root),
+html.theme-wipe::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-wipe::view-transition-new(root) {
+  z-index: 2;
+}
