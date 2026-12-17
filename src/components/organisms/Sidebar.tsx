@@ -42,8 +42,9 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
     if (root.classList.contains("theme-wipe")) return;
 
     const { left, top, width, height } = button.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = top + height / 2;
+    const enteringDark = mode === "light";
+    const x = enteringDark ? window.innerWidth : left + width / 2;
+    const y = enteringDark ? 0 : top + height / 2;
     const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
     const circle = (size: number) => `circle(${size}px at ${x}px ${y}px)`;
 
