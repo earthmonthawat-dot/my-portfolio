@@ -182,6 +182,10 @@ export default function AccountPage() {
               )}
             </>
           )}
+          <footer className="flex flex-wrap justify-center gap-4 text-xs">
+            <a href="/privacy.html">นโยบายความเป็นส่วนตัว</a>
+            <a href="/terms.html">ข้อกำหนดการใช้งาน</a>
+          </footer>
           {(error || status) && <p className={styles.status} role="status">{status || error}</p>}
         </section>
         {user?.admin && members.length > 0 && (

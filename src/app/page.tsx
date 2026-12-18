@@ -10,6 +10,10 @@ export default function Home() {
   return (
     <SidebarLayout mode={mode} onToggleMode={toggleMode}>
       <HomeModule mode={mode} />
+      <footer className="flex flex-wrap justify-center gap-4 py-6 text-sm">
+        <a href="/privacy.html">นโยบายความเป็นส่วนตัว</a>
+        <a href="/terms.html">ข้อกำหนดการใช้งาน</a>
+      </footer>
     </SidebarLayout>
   );
 }
