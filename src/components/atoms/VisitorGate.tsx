@@ -1,109 +1,123 @@
 "use client";
-
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { isVisitorId, normalizeVisitorName, type VisitorProfile } from "@/lib/visitor-profile";
-
-const profileContext = createContext<VisitorProfile | null>(null);
-const changeNameContext = createContext<() => void>(() => {});
-const idKey = "portfolio-visitor-id";
-const nameKey = "portfolio-visitor-name";
-
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
+import styles from "./VisitorGate.module.css";
+import { auth, authorization, accountRequest } from "@/lib/session";
+import { isVisitorId } from "@/lib/visitor-profile";
+import type { Profile } from "@/lib/account-server";
+export type Account = Profile & { admin: boolean; cloud: boolean };
+const context = createContext<{
+  user: Account | null;
+  error: string;
+  guest: string;
+}>({ user: null, error: "", guest: "Guest" });
+export const useAccount = () => useContext(context);
 export function useVisitorName() {
-  return useContext(profileContext)?.name ?? "";
+  const { user, guest } = useAccount();
+  return user?.name ?? guest;
 }
-
-export function useChangeVisitorName() {
-  return useContext(changeNameContext);
-}
-
-function readProfile(): VisitorProfile | null {
-  try {
-    const visitorId = localStorage.getItem(idKey);
-    const name = normalizeVisitorName(localStorage.getItem(nameKey));
-    return isVisitorId(visitorId) && name ? { visitorId, name } : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveProfile(name: string): VisitorProfile {
-  const randomId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  try {
-    const existing = localStorage.getItem(idKey);
-    const visitorId = isVisitorId(existing) ? existing : randomId;
-    localStorage.setItem(idKey, visitorId);
-    localStorage.setItem(nameKey, name);
-    return { visitorId, name };
-  } catch {
-    return { visitorId: randomId, name };
-  }
-}
-
 export default function VisitorGate({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const [profile, setProfile] = useState<VisitorProfile | null | undefined>(undefined);
-  const [name, setName] = useState("");
+  const router = useRouter();
+  const [user, setUser] = useState<Account | null>(null);
+  const [visitor, setVisitor] = useState("");
   const [error, setError] = useState("");
-  const lastPath = useRef<string | null>(null);
-
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setProfile(readProfile()));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    if (!profile || !path || lastPath.current === path) return;
-    lastPath.current = path;
-    void fetch("/api/visits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...profile, path }),
-      keepalive: true,
-    }).catch(() => {});
-  }, [path, profile]);
-
-  function enter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const cleanName = normalizeVisitorName(name);
-    if (!cleanName) {
-      setError("กรอกชื่อ 1–24 ตัวอักษร");
-      return;
+    let current = 0,
+      active = true;
+    const key = "portfolio-visitor-id";
+    let id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+      n.toString(16).padStart(2, "0"),
+    ).join("");
+    try {
+      const old = localStorage.getItem(key);
+      if (isVisitorId(old)) id = old;
+      else localStorage.setItem(key, id);
+    } catch {}
+    async function update(loggedIn: boolean) {
+      const seq = ++current;
+      try {
+        const account = loggedIn
+          ? await accountRequest({ action: "me" })
+          : await accountRequest({ action: "me" }).catch(() => null);
+        if (active && seq === current) {
+          setUser(account);
+          setError("");
+        }
+      } catch (e) {
+        if (active && seq === current) {
+          setUser(null);
+          setError((e as Error).message);
+        }
+      } finally {
+        if (active && seq === current) {
+          setVisitor(id);
+          setReady(true);
+        }
+      }
     }
-    setProfile(saveProfile(cleanName));
-  }
+    let cancel: () => void;
+    try {
+      const { data } = auth().onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT") setUser(null);
+        // Let Supabase release its session lock before retrieving the token.
+        setTimeout(() => {
+          if (active) void update(!!session);
+        }, 0);
+      });
+      cancel = () => data.subscription.unsubscribe();
+    } catch {
+      void update(false);
+    }
+    return () => {
+      active = false;
+      cancel?.();
+    };
+  }, []);
+  const userId = user?.id;
+  const guest = "Guest-" + visitor.slice(0, 6);
+  useEffect(() => {
+    if (!ready || !path) return;
+    void (async () => {
+      await fetch("/api/visits", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(userId ? await authorization() : {}),
+        },
+        body: JSON.stringify({ visitorId: visitor, path }),
+        keepalive: true,
+      });
+    })().catch(() => {});
+  }, [path, ready, visitor, userId]);
+  const restricted = path !== "/" && path !== "/account";
+  useEffect(() => {
+    if (ready && restricted && !user) {
+      const destination = path + location.search + location.hash;
+      router.replace("/account?next=" + encodeURIComponent(destination));
+    }
+  }, [ready, restricted, user, path, router]);
 
-  function changeName() {
-    setName(profile?.name ?? "");
-    setError("");
-    lastPath.current = null;
-    setProfile(null);
-  }
-
-  if (profile) {
+  if ((!ready && path !== "/") || (restricted && !user)) {
     return (
-      <profileContext.Provider value={profile}>
-        <changeNameContext.Provider value={changeName}>{children}</changeNameContext.Provider>
-      </profileContext.Provider>
+      <main className={styles.page} role="status">
+        <div className={styles.loading}>
+          <span aria-hidden="true" />
+          กำลังตรวจสอบบัญชี…
+        </div>
+      </main>
     );
   }
-
   return (
-    <main className="grid min-h-screen place-items-center bg-[var(--background)] p-5 text-[var(--foreground)]">
-      {profile === undefined ? <p role="status">กำลังเปิดเว็บไซต์…</p> : (
-        <form onSubmit={enter} className="grid w-full max-w-md gap-5 rounded-3xl border border-[var(--border)] bg-[var(--surface-raised)] p-6 sm:p-8">
-          <h1 className="text-3xl font-black">กรอกชื่อก่อนเข้าเว็บ</h1>
-          <label className="grid gap-2 font-semibold">
-            ชื่อที่ใช้แสดง
-            <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={24}
-              className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3" />
-          </label>
-          {error && <p role="alert" className="text-sm text-[var(--error)]">{error}</p>}
-          <button className="rounded-xl bg-[var(--accent)] px-4 py-3 font-bold text-white">เข้าเว็บไซต์</button>
-        </form>
-      )}
-    </main>
+    <context.Provider value={{ user, error, guest }} key={user?.id ?? "guest"}>
+      {children}
+    </context.Provider>
   );
 }

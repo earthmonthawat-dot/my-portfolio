@@ -1,3 +1,4 @@
+import { requireVerifiedAccount } from "@/lib/account-server";
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 
@@ -166,6 +167,8 @@ function extractArticle(text: string, fallbackTitle: string) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireVerifiedAccount(request);
+  if (denied) return denied;
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) {
     return jsonResponse({ error: "คำขอมาจาก origin ที่ไม่อนุญาต" }, 403);

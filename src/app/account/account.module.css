@@ -1,0 +1,58 @@
+.page {
+  --account-accent: #146b60;
+  --account-button-text: white;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 28px 16px;
+  background: radial-gradient(ellipse at 50% 22%, #38b89924, transparent 57%), var(--background);
+  color: var(--foreground);
+}
+:global(html[data-theme="dark"]) .page {
+  --account-accent: #78ddc5;
+  --account-button-text: #092c25;
+}
+.shell { width: min(100%, 440px); display: grid; gap: 16px; }
+.home { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: var(--muted); width: fit-content; }
+.card {
+  display: grid;
+  gap: 20px;
+  padding: 30px clamp(20px, 5vw, 34px) 22px;
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  background: var(--surface-raised);
+  box-shadow: 0 18px 50px -28px #123e3a45;
+  overflow-wrap: anywhere;
+}
+.icon { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 24px; margin: auto; background: #d6f5eb; color: #146b60; }
+.header { text-align: center; display: grid; gap: 7px; }
+.header h1 { font: 750 30px/1.4 var(--font-work-sans), sans-serif !important; color: var(--foreground); margin: 0; }
+.header p { color: var(--muted); line-height: 1.65; font-size: 14px; text-wrap: balance; }
+.role { font-size: 12px; font-weight: 750; color: var(--account-accent); }
+.google, .primary {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 50px; border-radius: 13px; font-weight: 700; font-size: 15px;
+  cursor: pointer; transition: filter 160ms ease;
+}
+.google { background: var(--surface); border: 1px solid var(--border); color: var(--foreground); }
+.googleMark { font-size: 20px; font-weight: 800; color: #4285f4; }
+.primary { background: var(--account-accent); color: var(--account-button-text); border: 0; padding: 12px; }
+.primary:hover:not(:disabled), .google:hover:not(:disabled) { filter: brightness(.94); }
+.primary:disabled, .google:disabled { opacity: .65; cursor: not-allowed; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.form { display: grid; gap: 10px; }
+.form label { font-size: 14px; font-weight: 650; }
+.input { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 52px; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); background: var(--surface-soft); }
+.input:focus-within { outline: 2px solid var(--account-accent); outline-offset: 2px; }
+.input input { min-width: 0; width: 100%; color: var(--foreground); background: transparent; outline: none; font: inherit; }
+.back { display: flex; justify-content: center; gap: 8px; align-items: center; min-height: 42px; color: var(--muted); font-size: 14px; }
+.status { padding: 12px; border-radius: 12px; font-size: 14px; line-height: 1.6; background: var(--surface-soft); color: var(--foreground); }
+.input input:not([type="checkbox"]):not([type="radio"]) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0;
+  outline: none;
+  min-height: 48px;
+}

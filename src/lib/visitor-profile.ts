@@ -1,6 +1,5 @@
 export type VisitorProfile = { visitorId: string; name: string };
 
-export const VISIT_ADMIN_NAME = "sxdmanz";
 
 export function normalizeVisitorName(value: unknown) {
   if (typeof value !== "string") return null;

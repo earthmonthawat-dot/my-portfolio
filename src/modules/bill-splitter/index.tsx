@@ -37,11 +37,11 @@ import {
   type Person,
 } from "./bill";
 import s from "./bill.module.css";
+import { useAccount } from "@/components/atoms/VisitorGate";
+import { accountRequest } from "@/lib/session";
 import BillImage from "./BillImage";
 import type { ScanResult } from "./columns";
 
-const historyKey = "bill-splitter-history",
-  draftKey = "bill-splitter-draft";
 const blank = { id: 0, name: "", price: "", qty: "1" };
 const colors = ["#24736c", "#855898", "#ad543c", "#3d699a", "#86651a"];
 const uid = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -64,6 +64,12 @@ function avatar(p: Person) {
   );
 }
 export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
+  const { user } = useAccount();
+  const canDeleteHistory = user?.admin === true;
+  const draftKey = "bill-splitter-draft:" + user?.id;
+  const [friends, setFriends] = useState<string[]>([]);
+  const [legacy, setLegacy] = useState<RecordBill[]>([]);
+  const [saving, setSaving] = useState(false);
   const [bill, set] = useState(empty),
     [history, setHistory] = useState<RecordBill[]>([]);
   const [ready, setReady] = useState(false),
@@ -93,15 +99,30 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
     set({ ...bill, paid: [], ...patch });
   };
   useEffect(() => {
-    const saved = read<RecordBill[]>(historyKey, []);
-    // Restore client-only storage after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHistory(
-      (Array.isArray(saved) ? saved : []).map((r) => ({ ...empty, ...r })),
-    );
-    set({ ...empty, ...read(draftKey, empty) });
-    setReady(true);
-  }, []);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (canDeleteHistory) {
+        const old = read<RecordBill[]>("bill-splitter-history", []);
+        if (Array.isArray(old)) setLegacy(old);
+      }
+      set({ ...empty, ...read(draftKey, empty) });
+      setReady(true);
+    });
+    accountRequest({ action: "list" })
+      .then((data) => {
+        if (active) {
+          setHistory(data.history);
+          setFriends(data.friends);
+        }
+      })
+      .catch(() => {
+        if (active) storageWarning(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [draftKey, canDeleteHistory]);
   useEffect(() => {
     if (!ready) return;
     try {
@@ -109,7 +130,7 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
     } catch {
       queueMicrotask(() => storageWarning(true));
     }
-  }, [bill, ready]);
+  }, [bill, ready, draftKey]);
   useEffect(() => {
     if (panel) {
       dialog.current?.scrollTo(0, 0);
@@ -142,14 +163,29 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
       queueMicrotask(() => notify("ตรวจสอบเลขพร้อมเพย์"));
     }
   }, [number, validAccount, selected?.amount, panel]);
-  function store(records: RecordBill[]) {
+  async function deleteHistory(id: number) {
+    if (!canDeleteHistory || !confirm("ลบบิลนี้จากประวัติ?")) return;
     try {
-      localStorage.setItem(historyKey, JSON.stringify(records));
-      setHistory(records);
-      return true;
+      await accountRequest({ action: "delete", id });
+      setHistory((current) => current.filter((r) => r.id !== id));
     } catch {
-      queueMicrotask(() => storageWarning(true));
-      return false;
+      notify("ลบไม่สำเร็จ");
+    }
+  }
+  async function importLegacy() {
+    if (!canDeleteHistory || !confirm("นำบิลเดิมในเบราว์เซอร์นี้เข้าบัญชีของคุณ?"))
+      return;
+    setSaving(true);
+    try {
+      for (const b of legacy)
+        await accountRequest({ action: "save", bill: { ...empty, ...b } });
+      setHistory((await accountRequest({ action: "list" })).history);
+      setLegacy([]);
+      notify("นำเข้าแล้ว เก็บต้นฉบับไว้ในเครื่อง");
+    } catch {
+      notify("นำเข้าไม่ครบ กรุณาลองอีกครั้ง");
+    } finally {
+      setSaving(false);
     }
   }
   function restore(b: Bill) {
@@ -165,20 +201,25 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
     setAccount("");
     open(null);
   }
-  function save() {
+  async function save() {
     if (!restaurant.trim()) {
       notify("ใส่ชื่อร้านก่อนบันทึก");
       open(null);
       input.current?.focus();
       return;
     }
-    if (
-      store([
-        { ...bill, id: uid(), createdAt: new Date().toISOString() },
-        ...history,
-      ])
-    )
-      notify("บันทึกบิลในเครื่องแล้ว");
+    if (saving) return;
+    setSaving(true);
+    const record = { ...bill, id: uid(), createdAt: new Date().toISOString() };
+    try {
+      await accountRequest({ action: "save", bill: record });
+      setHistory((current) => [record, ...current]);
+      notify("บันทึกบิลแล้ว");
+    } catch {
+      notify("บันทึกไม่สำเร็จ กรุณาตรวจสอบบัญชี");
+    } finally {
+      setSaving(false);
+    }
   }
   function addPeople(list: string[]) {
     const unique = [...new Set(list.map((v) => v.trim()).filter(Boolean))];
@@ -463,7 +504,11 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
           )}
         </p>
       )}
-      <button disabled={!canSave} className={s.primary} onClick={save}>
+      <button
+        disabled={!canSave || saving}
+        className={s.primary}
+        onClick={save}
+      >
         <Bookmark />
         บันทึกบิล
       </button>
@@ -497,7 +542,9 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
           </button>
         </div>
       </header>
-      {storageError && <p role="alert">บันทึกลงเครื่องไม่ได้ โปรดตรวจสอบพื้นที่จัดเก็บ</p>}
+      {storageError && (
+        <p role="alert">โหลดประวัติหรือบันทึกร่างไม่ได้ โปรดตรวจสอบบัญชีและพื้นที่จัดเก็บ</p>
+      )}
       <div className={s.layout}>
         <section className={s.card}>
           <div className={s.shop}>
@@ -551,6 +598,29 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
                 เพิ่มคน
               </button>
             </form>
+            <div className={s.wrap}>
+              {friends.length > 0 && (
+                <button onClick={() => addPeople(friends)}>
+                  ใช้กลุ่มเพื่อนที่บันทึกไว้
+                </button>
+              )}
+              {people.length > 0 && (
+                <button
+                  onClick={async () => {
+                    const names = people.map((p) => p.name);
+                    try {
+                      await accountRequest({ action: "friends", names });
+                      setFriends(names);
+                      notify("บันทึกกลุ่มแล้ว");
+                    } catch {
+                      notify("บันทึกกลุ่มไม่สำเร็จ");
+                    }
+                  }}
+                >
+                  บันทึกกลุ่มเพื่อน
+                </button>
+              )}
+            </div>
             {history.length > 0 && (
               <button
                 className={s.link}
@@ -732,7 +802,12 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
         {panel === "สรุปยอด" && summary}
         {panel === "ประวัติบิล" && (
           <>
-            <p>{history.length} บิลที่บันทึกในเครื่องนี้</p>
+            <p>{history.length} บิลในบัญชีนี้</p>
+            {canDeleteHistory && legacy.length > 0 && (
+              <button disabled={saving} onClick={importLegacy}>
+                นำเข้าบิลเดิมจากเครื่องนี้ ({legacy.length})
+              </button>
+            )}
             {history.map((r) => (
               <article key={r.id}>
                 <b>
@@ -753,15 +828,14 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
                   >
                     ใช้รายชื่อ
                   </button>
-                  <button
-                    aria-label={"ลบบิล " + r.restaurant}
-                    onClick={() =>
-                      confirm("ลบบิลนี้จากประวัติ?") &&
-                      store(history.filter((b) => b.id !== r.id))
-                    }
-                  >
-                    <Trash2 />
-                  </button>
+                  {canDeleteHistory && (
+                    <button
+                      aria-label={"ลบบิล " + r.restaurant}
+                      onClick={() => deleteHistory(r.id)}
+                    >
+                      <Trash2 />
+                    </button>
+                  )}
                 </div>
               </article>
             ))}

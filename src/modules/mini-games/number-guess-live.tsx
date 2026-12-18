@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useVisitorName } from "@/components/atoms/VisitorGate";
+import { authorization } from "@/lib/session";
+import { useAccount,useVisitorName } from "@/components/atoms/VisitorGate";
 import { Trophy } from "lucide-react";
 import NumberGuessInvite from "./number-guess-invite";
 import NumberGuessReveal from "./number-guess-reveal";
@@ -25,7 +26,7 @@ class LiveRequestError extends Error {
 async function request<GameResponse>(payload: object, signal?: AbortSignal): Promise<GameResponse> {
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...await authorization() },
     body: JSON.stringify(payload),
     signal,
   });
@@ -42,6 +43,7 @@ export default function LiveNumberGuess({ initialCode }: { initialCode: string }
   const [setup, setSetup] = useState<"join" | "host">("join");
   const [code, setCode] = useState(initialCode);
   const name = useVisitorName();
+  const {user}=useAccount();
   const [questions, setQuestions] = useState(() =>
     Array.from({ length: 3 }, () => ({ prompt: "", answer: "", seconds: "15" })),
   );
@@ -162,9 +164,9 @@ export default function LiveNumberGuess({ initialCode }: { initialCode: string }
               <button type="button" aria-pressed={setup === "join"} className={setup === "join" ? primary : secondary} onClick={() => setSetup("join")}>
                 เข้าร่วมห้อง
               </button>
-              <button type="button" aria-pressed={setup === "host"} className={setup === "host" ? primary : secondary} onClick={() => setSetup("host")}>
+              {!user?<Link className={secondary} href="/account">เข้าสู่ระบบเพื่อสร้างห้อง</Link>:<button type="button" aria-pressed={setup === "host"} className={setup === "host" ? primary : secondary} onClick={() => setSetup("host")}>
                 สร้างห้อง
-              </button>
+              </button>}
             </div>
             {setup === "join" ? (
               <>

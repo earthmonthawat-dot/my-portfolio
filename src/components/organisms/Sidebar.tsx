@@ -3,8 +3,8 @@
 import React from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
-import { useVisitorName } from "@/components/atoms/VisitorGate";
-import { VISIT_ADMIN_NAME } from "@/lib/visitor-profile";
+import { useAccount } from "@/components/atoms/VisitorGate";
+
 import { Box, Typography, Avatar, Divider, IconButton, Tooltip } from "@mui/material";
 import { Button } from "antd";
 import GitHubIcon from "@mui/icons-material/GitHub";
@@ -68,7 +68,8 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
   }
 
   const palette = getThemeColors(mode);
-  const canOpenLog = useVisitorName() === VISIT_ADMIN_NAME;
+  const {user}=useAccount();
+  const canOpenLog = user?.admin;
   return (
     <Box
       className={styles.sidebar}
@@ -156,6 +157,7 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
       {/* Menu Navigation Section */}
       <Box className={styles.menu} sx={{ flexGrow: 1, py: 3, px: 1, overflowY: "auto" }}>
         <SidebarMenu collapsed={collapsed} />
+        <Link href="/account" className="block px-3 py-3 text-sm font-semibold" aria-label="บัญชีผู้ใช้">{collapsed?"👤":user?.name??"เข้าสู่ระบบ"}</Link>
         {canOpenLog && !collapsed && (
           <Link href="/visit-logs" className="block px-4 py-2 text-sm font-semibold">
             ประวัติการเข้าชม

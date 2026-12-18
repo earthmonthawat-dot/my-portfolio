@@ -5,6 +5,7 @@ import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
 import LinkRoundedIcon from '@mui/icons-material/LinkRounded';
 import SummarizeRoundedIcon from '@mui/icons-material/SummarizeRounded';
 import SectionHeading from '@/components/atoms/SectionHeading';
+import { authorization } from '@/lib/session';
 import { colors } from '@/theme/theme';
 
 interface SummaryResult {
@@ -28,7 +29,7 @@ export default function LinkSummaryModule() {
     try {
       const response = await fetch('/api/link-summary', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...await authorization() },
         body: JSON.stringify({ url: url.trim() }),
       });
       const payload = await response.json();
