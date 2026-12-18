@@ -37,6 +37,7 @@ import {
   type Person,
 } from "./bill";
 import s from "./bill.module.css";
+import BillImage from "./BillImage";
 import type { ScanResult } from "./columns";
 
 const historyKey = "bill-splitter-history",
@@ -44,7 +45,7 @@ const historyKey = "bill-splitter-history",
 const blank = { id: 0, name: "", price: "", qty: "1" };
 const colors = ["#24736c", "#855898", "#ad543c", "#3d699a", "#86651a"];
 const uid = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1;
-type Panel = "ประวัติบิล" | "สรุปยอด" | "QR พร้อมเพย์" | "สแกนใบเสร็จ";
+type Panel = "แชร์บิล" | "ประวัติบิล" | "สรุปยอด" | "QR พร้อมเพย์" | "สแกนใบเสร็จ";
 function read<T>(key: string, fallback: T): T {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
@@ -68,7 +69,8 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
   const [ready, setReady] = useState(false),
     [storageError, storageWarning] = useState(false);
   const [names, nameInput] = useState(""),
-    [edit, editor] = useState(blank);
+    [draft, setDraft] = useState(blank),
+    [edit, setEdit] = useState(blank);
   const [notice, notify] = useState(""),
     [panel, open] = useState<Panel | null>(null);
   const [payer, pick] = useState(0),
@@ -110,6 +112,7 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
   }, [bill, ready]);
   useEffect(() => {
     if (panel) {
+      dialog.current?.scrollTo(0, 0);
       if (!dialog.current?.open) dialog.current?.showModal();
     } else dialog.current?.close();
   }, [panel]);
@@ -156,7 +159,8 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
     )
       return;
     set(b);
-    editor(blank);
+    setDraft(blank);
+    setEdit(blank);
     nameInput("");
     setAccount("");
     open(null);
@@ -214,7 +218,7 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
       ),
     });
   }
-  function submit() {
+  function submit(edit: typeof blank) {
     if (!people.length) return notify("เพิ่มคนก่อนเพิ่มรายการ");
     if (
       !edit.name.trim() ||
@@ -237,9 +241,61 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
             { ...fields, id: uid(), personIds: people.map((p) => p.id) },
           ],
     });
-    editor(blank);
+    if (edit.id) setEdit(blank);
+    else setDraft(blank);
   }
-  async function share(native: boolean) {
+  function itemForm(edit: typeof blank, editor: (value: typeof blank) => void) {
+    return (
+      <form
+        className={s.form}
+        aria-label={edit.id ? "แก้ไขรายการ" : "เพิ่มรายการ"}
+        onKeyDown={(e) => {
+          if (edit.id && e.key === "Escape") setEdit(blank);
+        }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit(edit);
+        }}
+      >
+        <label>
+          ชื่อรายการ
+          <input
+            autoFocus={!!edit.id}
+            placeholder="เช่น ข้าวผัด"
+            value={edit.name}
+            onChange={(e) => editor({ ...edit, name: e.target.value })}
+          />
+        </label>
+        <label>
+          ราคาต่อหน่วย
+          <input
+            inputMode="decimal"
+            placeholder="฿ 0.00"
+            value={edit.price}
+            onChange={(e) => editor({ ...edit, price: e.target.value })}
+          />
+        </label>
+        <label>
+          จำนวน
+          <input
+            inputMode="numeric"
+            value={edit.qty}
+            onChange={(e) => editor({ ...edit, qty: e.target.value })}
+          />
+        </label>
+        <button className={s.primary}>
+          {edit.id ? <Check /> : <Plus />}
+          {edit.id ? "บันทึกการแก้ไข" : "เพิ่มรายการ"}
+        </button>
+        {edit.id !== 0 && (
+          <button type="button" onClick={() => setEdit(blank)}>
+            ยกเลิกการแก้ไข
+          </button>
+        )}
+      </form>
+    );
+  }
+  async function copyBill() {
     const text = [
       restaurant || "สรุปบิล",
       ...items.map(
@@ -266,14 +322,10 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
       ),
     ].join("\n");
     try {
-      if (native && navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        notify("คัดลอกแล้ว พร้อมวางใน LINE");
-      }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError")
-        notify("แชร์ไม่ได้ กรุณาตรวจสิทธิ์เบราว์เซอร์");
+      await navigator.clipboard.writeText(text);
+      notify("คัดลอกแล้ว พร้อมวางใน LINE");
+    } catch {
+      notify("คัดลอกไม่ได้ กรุณาตรวจสิทธิ์เบราว์เซอร์");
     }
   }
   async function recognize(file: File) {
@@ -416,11 +468,11 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
         บันทึกบิล
       </button>
       <div className={s.actions}>
-        <button disabled={!canSave} onClick={() => share(false)}>
+        <button disabled={!canSave} onClick={() => copyBill()}>
           <Copy />
           คัดลอก
         </button>
-        <button disabled={!canSave} onClick={() => share(true)}>
+        <button disabled={!canSave} onClick={() => open("แชร์บิล")}>
           <Share2 />
           แชร์บิล
         </button>
@@ -519,47 +571,7 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
                 สแกนบิล
               </button>
             </div>
-            <form
-              className={s.form}
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit();
-              }}
-            >
-              <label>
-                ชื่อรายการ
-                <input
-                  id="dish-name"
-                  placeholder="เช่น ข้าวผัด"
-                  value={edit.name}
-                  onChange={(e) => editor({ ...edit, name: e.target.value })}
-                />
-              </label>
-              <label>
-                ราคาต่อหน่วย
-                <input
-                  inputMode="decimal"
-                  placeholder="฿ 0.00"
-                  value={edit.price}
-                  onChange={(e) => editor({ ...edit, price: e.target.value })}
-                />
-              </label>
-              <label>
-                จำนวน
-                <input
-                  inputMode="numeric"
-                  value={edit.qty}
-                  onChange={(e) => editor({ ...edit, qty: e.target.value })}
-                />
-              </label>
-              <button className={s.primary}>
-                {edit.id ? <Check /> : <Plus />}
-                {edit.id ? "บันทึกการแก้ไข" : "เพิ่มรายการ"}
-              </button>
-            </form>
-            {!!edit.id && (
-              <button onClick={() => editor(blank)}>ยกเลิกการแก้ไข</button>
-            )}
+            {itemForm(draft, setDraft)}
             {!items.length && (
               <p>รายการใหม่จะหารทุกคน เลือกเฉพาะคนได้หลังเพิ่มรายการ</p>
             )}
@@ -571,37 +583,41 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
                   exit={{ opacity: 0 }}
                   key={i.id}
                 >
-                  <div className={s.between}>
-                    <b>
-                      {i.name} × {i.quantity ?? 1}
-                    </b>
-                    <b>{money(cost(i))}</b>
-                    <div className={s.row}>
-                      <button
-                        aria-label={"แก้ไข " + i.name}
-                        onClick={() => {
-                          editor({
-                            id: i.id,
-                            name: i.name,
-                            price: String(i.price),
-                            qty: String(i.quantity ?? 1),
-                          });
-                          document.getElementById("dish-name")?.focus();
-                        }}
-                      >
-                        <Pencil />
-                      </button>
-                      <button
-                        aria-label={"ลบ " + i.name}
-                        onClick={() => {
-                          update({ items: items.filter((a) => a.id !== i.id) });
-                          if (edit.id === i.id) editor(blank);
-                        }}
-                      >
-                        <Trash2 />
-                      </button>
+                  {edit.id === i.id ? (
+                    itemForm(edit, setEdit)
+                  ) : (
+                    <div className={s.between}>
+                      <b>
+                        {i.name} × {i.quantity ?? 1}
+                      </b>
+                      <b>{money(cost(i))}</b>
+                      <div className={s.row}>
+                        <button
+                          aria-label={"แก้ไข " + i.name}
+                          onClick={() => {
+                            setEdit({
+                              id: i.id,
+                              name: i.name,
+                              price: String(i.price),
+                              qty: String(i.quantity ?? 1),
+                            });
+                          }}
+                        >
+                          <Pencil />
+                        </button>
+                        <button
+                          aria-label={"ลบ " + i.name}
+                          onClick={() => {
+                            update({
+                              items: items.filter((a) => a.id !== i.id),
+                            });
+                          }}
+                        >
+                          <Trash2 />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div className={s.wrap}>
                     <button
                       aria-pressed={i.personIds.length === people.length}
@@ -750,6 +766,32 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
               </article>
             ))}
           </>
+        )}
+        {panel === "แชร์บิล" && (
+          <div className={s.summary}>
+            <label>
+              พร้อมเพย์ผู้รับ{recipient ? " · " + recipient.name : ""}
+              <input
+                inputMode="numeric"
+                placeholder="เบอร์โทรหรือเลขพร้อมเพย์"
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
+              />
+            </label>
+            {number && !validAccount ? (
+              <p role="alert">กรอกเบอร์มือถือ 10 หลัก หรือเลขพร้อมเพย์ 13 / 15 หลัก</p>
+            ) : (
+              <>
+                <p>
+                  {number
+                    ? "QR นี้ไม่ระบุยอด ให้แต่ละคนกรอกยอดของตัวเอง ตรวจสอบผู้รับก่อนแชร์ เพราะ QR มีเลขพร้อมเพย์เต็ม"
+                    : "กรอกพร้อมเพย์เพื่อใส่ QR ในภาพ หรือเว้นว่างเพื่อแชร์เฉพาะยอด"}
+                </p>
+                <BillImage key={number} bill={bill} number={number} />
+              </>
+            )}
+            <button onClick={() => open("สรุปยอด")}>กลับไปสรุปยอด</button>
+          </div>
         )}
         {panel === "QR พร้อมเพย์" && selected && (
           <div className={s.summary}>
