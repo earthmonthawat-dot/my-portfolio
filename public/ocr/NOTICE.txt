@@ -1,0 +1,3 @@
+PaddleOCR th_PP-OCRv5_mobile_rec, PaddlePaddle (Apache-2.0)
+https://huggingface.co/PaddlePaddle/th_PP-OCRv5_mobile_rec_onnx/tree/1d4adbbafb1034a2fd6618498575b81ea7b69f69
+inference.onnx renamed th-v5.onnx. inference.yml character_dict converted to alphabet.json with CTC blank and space.
