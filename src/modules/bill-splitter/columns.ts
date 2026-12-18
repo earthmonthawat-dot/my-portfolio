@@ -2,6 +2,7 @@ export type ScanResult = {
   text: string;
   subtotal?: number;
   units?: number;
+  review?: string[];
 };
 
 const currency = /฿|\bTHB\b|บาท(?=\s*$)/gi;

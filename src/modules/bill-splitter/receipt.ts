@@ -353,12 +353,59 @@ export async function readReceipt(
       ...checks,
       text: main.map((r) => r.label + " " + r.amount).join("\n"),
     };
-  const names = await refineNames(
-    original,
-    data.blocks?.flatMap((b) => b.paragraphs.flatMap((p) => p.lines)) ?? [],
-    false,
-  );
+  const rows =
+    data.blocks?.flatMap((b) => b.paragraphs.flatMap((p) => p.lines)) ?? [];
+  const names = await refineNames(original, rows, false);
   const text = await stackedRows(worker, source, main, names);
+  try {
+    const groups = await (
+      await import("./thai")
+    ).stackedLabels(
+      original,
+      rows,
+      main.map((r) => r.amount),
+    );
+    if (groups) {
+      const review: string[] = [];
+      const enhanced = text
+        .split("\n")
+        .map((line, index) => {
+          const match = line.match(/^(?:(\d+x) )?(.+) ([\d.,]+)$/);
+          const [first, ...details] = groups[index];
+          if (!match || !first) return line;
+          const [, count, previous, price] = match;
+          const name =
+            first.score >= 0.77 &&
+            /[ก-ฮ]/.test(first.text) &&
+            first.text.length >= previous.length * 0.65
+              ? first.text
+              : previous;
+          if (
+            name[0] !== previous[0] ||
+            first.score < 0.9 ||
+            details.some((d) => d.score < 0.9)
+          )
+            review.push(name);
+          return [count, name, ...details.map((d) => d.text), price]
+            .filter(Boolean)
+            .join(" ");
+        })
+        .join("\n");
+      // The text recognizer must never override amounts or quantities.
+      const before = parseReceipt(text),
+        after = parseReceipt(enhanced);
+      if (
+        before.length === after.length &&
+        before.every(
+          (r, i) =>
+            r.price === after[i].price && r.quantity === after[i].quantity,
+        )
+      )
+        return { ...checks, text: enhanced, review };
+    }
+  } catch {
+    /* The original line reader remains available when OCR cannot load. */
+  }
   return { ...checks, text };
 }
 

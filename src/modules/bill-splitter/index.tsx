@@ -809,6 +809,14 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
                 {checks.units !== undefined && (
                   <p>จำนวนที่อ่านได้จากใบเสร็จ {checks.units} หน่วย</p>
                 )}
+                {checks.review?.some((name) => scan.includes(name)) && (
+                  <p role="status">
+                    โปรดตรวจชื่อและรายละเอียดที่อ่านไม่ชัดอีกครั้ง —{" "}
+                    {checks.review
+                      .filter((name) => scan.includes(name))
+                      .join(" · ")}
+                  </p>
+                )}
                 {mismatch && (
                   <p role="alert">
                     ผลรวมไม่ตรงกับใบเสร็จ โปรดตรวจจำนวนและราคาในช่องด้านบนก่อนเพิ่ม
