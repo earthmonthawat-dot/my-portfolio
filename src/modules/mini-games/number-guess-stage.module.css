@@ -48,14 +48,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.modeCard {
-  background: linear-gradient(145deg, #e0efff, #ffffff);
-}
-
-.modeCard:nth-child(2) {
-  background: linear-gradient(145deg, #eee6ff, #fff7e8);
-}
-
 .progress {
   width: 100%;
   height: .65rem;
@@ -74,4 +66,597 @@
 
 @media (prefers-reduced-motion: reduce) {
   .stage *, .progress::-webkit-progress-value { transition: none !important; }
+}
+
+.stage.continuous,
+.stage.live {
+  --background: #f6f7fc;
+  --foreground: #20284b;
+  --surface: #f0f4ff;
+  --surface-raised: #fff;
+  --surface-soft: #edf3ff;
+  --muted: #626b84;
+  --border: #dce0ee;
+  --accent: #315dc4;
+  --glass-shadow: 0 5px 0 #e2e5ef;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.continuous :is(h1, h2, h3),
+.live :is(h1, h2, h3) {
+  font-family: var(--font-work-sans), sans-serif !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.025em;
+}
+
+.continuous h1,
+.live h1 {
+  font-size: clamp(28px, 5vw, 40px) !important;
+}
+
+.continuous h2,
+.live h2 {
+  font-size: clamp(19px, 3.4vw, 25px) !important;
+}
+
+.continuous h3,
+.live h3 {
+  font-size: 15px !important;
+}
+
+.live a:focus-visible,
+.live button:focus-visible,
+.live input:focus-visible,
+.continuous a:focus-visible,
+.continuous button:focus-visible,
+.continuous input:focus-visible {
+  outline-color: var(--accent);
+}
+
+.gameNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.gameBack,
+.switchMode {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  color: #505975;
+}
+
+.switchMode {
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: #943f0e;
+  background: #fff0db;
+}
+
+.gameBack:hover {
+  color: var(--accent);
+}
+
+.switchMode:hover {
+  background: #ffe4bd;
+}
+
+.gameHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+.gameHeader h1 {
+  margin: 0;
+}
+
+.gameHeader p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.gameIcon {
+  display: grid;
+  width: 65px;
+  height: 65px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 18px;
+  transform: rotate(-8deg);
+  background: #315dc4;
+  color: white;
+  box-shadow: 0 5px 0 #23479f;
+}
+
+.gameHeaderCompact {
+  margin-bottom: 20px;
+}
+
+.gameHeaderCompact .gameIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+}
+
+.entryCard {
+  display: grid;
+  gap: 20px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: white;
+  box-shadow: var(--glass-shadow);
+}
+
+.entryHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.entryHeading h2 {
+  margin: 0;
+}
+
+.playerChip {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  padding: 7px 11px;
+  background: #edf3ff;
+  color: #23479f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.playerChip svg {
+  flex-shrink: 0;
+}
+
+.roleGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+}
+
+.roleCard {
+  display: flex;
+  min-width: 0;
+  cursor: pointer;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--background);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.roleCard:hover,
+.roleSelected {
+  border-color: var(--accent);
+  background: #e3ecff;
+}
+
+.roleIcon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 11px;
+  color: #315dc4;
+  background: white;
+}
+
+.roleRadio {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.roomInput {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  font-family: var(--font-space-mono), monospace;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.entryActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.createButton,
+.joinButton {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 49px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.createButton {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 3px 0 #23479f;
+}
+
+.createButton:hover {
+  background: #274fae;
+}
+
+.joinButton {
+  background: #edf3ff;
+  color: #23479f;
+}
+
+.joinButton:hover {
+  background: #e3ecff;
+}
+
+.createButton:disabled,
+.joinButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.scoreRules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.scoreRules svg,
+.scoreRules strong {
+  color: var(--warning);
+}
+
+.rulesDivider {
+  width: 1px;
+  height: 15px;
+  background: var(--border);
+}
+
+@media (max-width: 560px) {
+  .roleGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .gameNav {
+    margin-bottom: 18px;
+  }
+
+  .gameHeader {
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .gameIcon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .entryCard {
+    gap: 16px;
+  }
+
+  .roleCard {
+    padding: 10px 12px;
+  }
+}
+
+.stage.live {
+  --accent: #a84c15;
+  --surface: #fff5e8;
+  --surface-soft: #fff0db;
+  --warning: #943f0e;
+}
+
+.live .gameIcon {
+  background: #bc5a18;
+  box-shadow: 0 5px 0 #943f0e;
+  transform: rotate(8deg);
+}
+
+.live .switchMode,
+.live .playerChip {
+  background: #e3ecff;
+  color: #23479f;
+}
+
+.liveTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f2f3f8;
+}
+
+.liveTabs :is(button, a) {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.liveTabs button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 2px 5px #20284b15;
+}
+
+.questionCard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e9ddcb;
+  border-radius: 15px;
+  background: #fffaf3;
+}
+
+.questionLegend {
+  border-radius: 8px;
+  padding: 3px 10px;
+  background: #fff0db;
+  color: #943f0e;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.questionField {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.promptField {
+  grid-column: 1 / -1;
+}
+
+.liveInput {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #fff;
+  font-size: 15px;
+}
+
+.livePrimary,
+.liveSecondary {
+  display: inline-flex;
+  min-height: 47px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 13px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.livePrimary {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 3px 0 #873809;
+}
+
+.livePrimary:hover {
+  background: #963f11;
+}
+
+.livePrimary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.liveSecondary {
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--foreground);
+}
+
+.liveSecondary:hover {
+  background: var(--surface-soft);
+}
+
+.live .entryCard .question {
+  font-size: clamp(25px, 4.5vw, 38px) !important;
+}
+
+.live .liveInput.guess {
+  font-size: clamp(2rem, 8vw, 3.5rem);
+}
+
+.controls {
+  display:grid;
+  gap:12px;
+  max-width:520px;
+  margin:12px auto;
+  text-align:center;
+  color:var(--foreground);
+}
+.dial {
+  display:grid;
+  grid-template-columns:1fr 1fr 2.3fr 1fr 1fr;
+  align-items:center;
+  gap:clamp(3px,1vw,9px);
+  background:linear-gradient(145deg,white,var(--surface-soft));
+  border:2px solid white;
+  border-radius:24px;
+  padding:14px 2%;
+  box-shadow:0 6px 20px #21356912;
+}
+.stage .dial input[type=number] {
+  border:0 !important;
+  background:transparent !important;
+  appearance:textfield;
+  width:100%;
+  min-width:0;
+  color:var(--accent) !important;
+  font-size:clamp(1.8rem,8vw,3.6rem) !important;
+  line-height:1.3;
+  text-align:center;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+}
+.dial input::-webkit-inner-spin-button { appearance:none }
+.dial label {
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0 4%;
+  font-weight:bold;
+  color:var(--muted);
+}
+.dial input[type=range] { flex:1; min-width:0; height:36px; cursor:pointer; accent-color:var(--accent) }
+.controls button, .party button {
+  min-height:42px;
+  background:white;
+  color:var(--accent);
+  border:1px solid var(--border);
+  border-radius:14px;
+  box-shadow:0 3px var(--border);
+  font-weight:800;
+  transition:transform .15s;
+}
+.controls button:hover:enabled,.party button:hover {transform:translateY(-2px)}
+.controls button:active:enabled,.party button:active {transform:translateY(2px)}
+.powers { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.powers button {padding:9px 3px}
+.powers small {display:block; font-weight:500}
+.controls button[aria-pressed=true], .controls .fire {
+  background:var(--accent);
+  border-color:var(--accent);
+  color:white;
+  box-shadow:0 4px color-mix(in srgb,var(--accent),black 30%);
+}
+.controls .fire {min-height:54px;font-size:1.15rem}
+.controls button:disabled {opacity:.5; box-shadow:none}
+.party {position:relative; display:flex; justify-content:center; gap:clamp(3px,1vw,10px)}
+.party button {display:grid; place-items:center; width:min(15%,48px); font-size:1.35rem}
+.party span {
+  position:absolute;
+  pointer-events:none;
+  max-width:30%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  z-index:3;
+  background:white;
+  border-radius:20px;
+  padding:5px 10px;
+  box-shadow:0 5px 20px #20305525;
+  animation:floatUp 2.6s both;
+}
+.urgent {background:#ffdedf; color:#94112d; border-radius:16px; padding:6px 14px}
+.urgent span:last-child {color:inherit}
+.runner {position:absolute;bottom:10px;transform:translateX(-50%);font-size:24px}
+@keyframes floatUp {from{transform:translateY(-20px)} to{transform:translateY(-130px);opacity:0}}
+@keyframes sprint {from{left:0}}
+@keyframes bounceIn {from{opacity:0;transform:translateY(12px) scale(.86)} 70%{transform:scale(1.04)} to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .runner {animation:sprint .75s ease-out both}
+  .reveal .answer {animation:bounceIn .5s .6s both}
+  .ranks li {animation:bounceIn .4s .2s both}
+  .ranks li:nth-child(2) {animation-delay:.32s}
+  .ranks li:nth-child(n+3) {animation-delay:.44s}
+  .urgent {animation:bounceIn .35s}
+  .dial {animation:bounceIn .25s}
+}
+@media(prefers-reduced-motion:reduce){
+  .party span {animation:floatUp 0s 2s forwards;bottom:100%}
+}
+.gameHeader[hidden] { display:none }
+.stage:has(.controls) .roomCode {font-size:1.5rem}
+.stage:has(.controls) .gameNav {margin-bottom:10px}
+.stage:has(.controls) .entryCard {gap:10px;padding:14px}
+.stage:has(.controls) .question {padding-block:0}
+
+.special, .quest {
+  display:grid;
+  gap:6px;
+  padding:14px;
+  border-radius:18px;
+  text-align:center;
+  background:linear-gradient(125deg,#fff9d9,#ffe6ba);
+  border:2px solid #f7c35c;
+  color:#7a3909;
+}
+.quest {margin-top:14px;background:white;border-color:var(--border);color:var(--foreground)}
+.quest button {
+  min-height:48px;
+  border-radius:14px;
+  color:var(--accent);
+  background:var(--surface-soft);
+  border:2px solid var(--border);
+  font-weight:bold;
+}
+.quest button[aria-pressed=true] {color:white;background:var(--accent);border-color:var(--accent)}
+.quest button:disabled:not([aria-pressed=true]) {opacity:.5}
+.items {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:520px){
+  .items {gap:5px;font-size:13px}
+  .items small {font-size:11px}
 }

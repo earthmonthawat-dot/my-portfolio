@@ -1,0 +1,319 @@
+.room {
+  width: min(44rem, 100%);
+  margin: 0 auto;
+  padding: clamp(12px, 4vw, 32px);
+}
+
+.panel {
+  padding: clamp(12px, 4vw, 24px);
+  border-radius: 16px;
+}
+
+.code {
+  margin-inline-start: 0.4em;
+  font-family: monospace;
+  letter-spacing: 0.14em;
+}
+
+.card {
+  box-sizing: border-box;
+  align-self: center;
+  width: min(300px, 100%);
+  aspect-ratio: 7 / 10;
+  padding: 16px;
+  color: #20242a;
+  text-align: center;
+}
+
+.waitingCard {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.waitingCard:disabled {
+  cursor: default;
+}
+
+.waitingCard strong {
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.revealed {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border: 2px solid;
+  border-radius: 22px !important;
+  background: linear-gradient(145deg, #fff, #f3f7fb) !important;
+  color: #20242a !important;
+  color-scheme: light;
+}
+
+.revealed[data-interactive="true"] {
+  cursor: pointer;
+}
+
+.revealed:has(.advance:focus-visible) {
+  outline: 3px solid #8b4aad;
+  outline-offset: 3px;
+}
+
+.advance {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.index {
+  display: flex;
+  justify-content: space-between;
+  font: 900 2.35rem/1 Outfit, sans-serif;
+}
+
+.rule {
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.cardFooter {
+  border-top: 1px solid #d8e2ec;
+  padding-top: 8px;
+}
+
+.cardFooter :global(.MuiInputLabel-root),
+.cardFooter :global(.MuiInputBase-root),
+.cardFooter :global(.MuiSvgIcon-root) {
+  color: #34475b;
+}
+
+.cardFooter :global(.MuiOutlinedInput-notchedOutline) {
+  border-color: #96a8bb;
+}
+
+.history {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.hand {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 10px);
+  width: 100%;
+}
+
+.playingCard {
+  flex: 0 1 104px;
+  min-width: 0;
+  aspect-ratio: 5 / 7;
+  container-type: inline-size;
+  display: grid;
+  background: linear-gradient(145deg, white 55%, #f1f5fc);
+  border: 1px solid #d6dde9;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px #18233816;
+  font: bold 1rem/1 system-ui, sans-serif;
+}
+
+.playingCard span {
+  padding: 7cqw;
+  font-size: 26cqw;
+}
+
+.playingCard strong {
+  place-self: center;
+  font-size: 48cqw;
+}
+
+.playingCard span:last-child {
+  transform: rotate(180deg);
+}
+
+.playingCard.faceDown {
+  padding: 0;
+  cursor: pointer;
+  place-items: center;
+  color: #a83248;
+  background: repeating-linear-gradient(45deg, transparent 0 5px, #ba3c5010 5px 6px),
+    linear-gradient(145deg, #fff5f3, #e5edff);
+  box-shadow: inset 0 0 0 4px white, inset 0 0 0 5px #b8455a55, 0 4px 10px #18233816;
+}
+
+.faceDown svg {
+  font-size: 42cqw;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playingCard[data-flipped="true"] {
+    animation: turnUp 220ms ease-out;
+  }
+}
+
+@keyframes turnUp {
+  from { transform: perspective(480px) rotateY(88deg); }
+  to { transform: perspective(480px) rotateY(0); }
+}
+
+.felt {
+  --gold: #ffda87;
+  --ink: #102c29;
+  min-height: 100dvh;
+  color: #fff7de;
+  background:
+    repeating-linear-gradient(55deg, #ffffff03 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 50% 40%, #146957, #063932 65%, #051f20);
+}
+
+.room .panel {
+  --foreground: var(--ink);
+  --border: #d9d5c6;
+  --surface-soft: #fffdf5;
+  --surface-raised: #fffdf5;
+  color: var(--ink);
+  background: #fff9e9 !important;
+  border: 3px double #c7a66b !important;
+  padding: clamp(18px, 4vw, 30px);
+  width: min(100%, 480px);
+  margin-inline: auto;
+  color-scheme: light;
+}
+
+.panel :global(.MuiInputLabel-root),
+.panel :global(.MuiFormHelperText-root),
+.panel :global(.MuiSvgIcon-root),
+.panel :global(.MuiTypography-root) { color: #36554c; }
+
+.room :global(.MuiButton-contained:not(.Mui-disabled)) {
+  background: linear-gradient(#ffe7a2, #ecb357) !important;
+  border-color: #ffe8a5 !important;
+  color: #392308 !important;
+  box-shadow: 0 4px 0 #995a23, 0 8px 16px #00181444 !important;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.top, .top nav, .invite, .seats ul, .intro > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.top {
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edd79b55;
+}
+
+.top h1, .intro h2 {
+  font: bold clamp(20px, 5vw, 32px)/1.3 Georgia, serif;
+  color: var(--gold);
+}
+
+.top h1 span { font-size: 1.25em; }
+.felt :is(.top, .invite, .table) :global(.MuiButton-text) {
+  color: #fff7de;
+  background: #012c2955;
+  border-color: #fff7de44 !important;
+  font-size: 13px;
+  padding: 6px 9px;
+  min-width: 0;
+}
+
+.room form.panel { margin-top: 12vh; }
+.intro { text-align: center; }
+.intro h2 { color: var(--ink); margin: 20px 0 12px; }
+.intro > div { margin-top: -70px; gap: 0; }
+.intro b {
+  display: grid;
+  place-items: center;
+  background: #fffdf5;
+  border-radius: 8px;
+  border: 4px double #d3b374;
+  width: 66px;
+  height: 94px;
+  font: 44px Georgia, serif;
+  box-shadow: 0 5px 12px #00181444;
+  transform: rotate(-20deg);
+}
+.intro b:nth-child(2) { z-index: 1; margin: 0 -18px; color: #c13542; transform: translateY(-10px); }
+.intro b:last-child { transform: rotate(20deg); }
+.invite h2 { font-size: 14px; }
+.invite .code { color: var(--gold); font: bold 20px monospace; letter-spacing: .08em; }
+.seats ul { margin: 18px 0 0; list-style: none; padding: 0; gap: 12px; }
+.seats li { text-align: center; width: clamp(76px, 22vw, 108px); overflow-wrap: anywhere; font-weight: 700; }
+.seats li div {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: #265984;
+  border: 4px dashed #fffae5;
+  outline: 2px solid #13436e;
+  box-shadow: inset 0 0 0 3px #0002, 0 5px 7px #00181477;
+  font: bold 21px Georgia, serif;
+}
+.seats li:nth-child(3n+1) div { background: #b73646; outline-color: #852134; }
+.seats li:nth-child(3n) div { background: #754e92; outline-color: #47235b; }
+.seats li[data-me="true"] div { outline: 2px solid var(--gold); outline-offset: 2px; }
+.seats li[data-active="true"] div { box-shadow: 0 0 24px #ffd97b; }
+.seats small { display: block; min-height: 20px; color: var(--gold); font-size: 12px; }
+.seats small svg { font-size: 15px; vertical-align: middle; }
+.room .table {
+  background: radial-gradient(ellipse at center,#21836166,#00342c66) !important;
+  border: 1px solid #edcd8277 !important;
+  box-shadow: inset 0 0 0 5px #063d35, inset 0 0 0 6px #edcd8244, inset 0 12px 48px #001b1633 !important;
+  padding: 28px 14px;
+  color: #fff8e1;
+  text-align: center;
+}
+.table h2 { color: var(--gold); font-weight: 800; }
+.table h2::before, .table h2::after { content: "♦"; margin: 0 14px; font-size: 16px; vertical-align: middle; }
+.table small { color: #c5e9da; }
+.table :global(.MuiButton-contained) { width: min(100%, 320px); }
+.table[data-private="true"] .hand { padding: 22px 0; }
+.table[data-private="true"] .playingCard { flex-basis: 154px; }
+.table .playingCard { box-shadow: 0 4px 0 #d4cabc, 0 12px 16px #001b1666; }
+.table .faceDown {
+  color: var(--gold);
+  background: repeating-linear-gradient(45deg, transparent 0 7px, #ffdb8733 7px 8px),
+    repeating-linear-gradient(-45deg, transparent 0 7px, #ffdb8733 7px 8px), #183454;
+  border: 3px solid #fff9e9;
+  box-shadow: inset 0 0 0 3px #183454, inset 0 0 0 4px #e7c77f, 0 4px 0 #d4cabc, 0 12px 16px #001b1666;
+}
+.table .faceDown svg { background: #183454; border: 1px solid; border-radius: 50%; padding: 6cqw; font-size: 56cqw; }
+@media (hover: hover) {
+  .faceDown:hover { transform: translateY(-5px); }
+}
+@media (max-width: 420px) {
+  .top { justify-content: center; }
+  .invite h2 { width: 100%; text-align: center; }
+}
+
+/* Keep the portfolio's global heading scale out of the game controls. */
+.room .top h1 { font-size: clamp(24px, 8vw, 36px) !important; }
+.room .invite h2 { font-size: 16px !important; line-height: 1.6 !important; }
+.room .invite .code { font-size: 22px; }
+.room :is(.panel, .table) h2 {
+  font-size: clamp(22px, 6vw, 28px) !important;
+  line-height: 1.35 !important;
+}
+.room .top { justify-content: center; }
+.room .hand { gap: clamp(6px, 1.6vw, 12px); }
+.room .playingCard { border-width: 2px; }
+.room .table[data-private="true"] { padding-block: clamp(22px, 4vh, 38px); }
+@media (min-width: 600px) {
+  .room .top { justify-content: space-between; }
+  .room .seats ul { margin-block: 26px 12px; }
+}

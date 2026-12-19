@@ -56,3 +56,17 @@ The game also accepts the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` variable. Never
 Visitors enter a display name once per browser before opening the site. The name is reused by games and stored with a random browser ID, pathname, and UTC timestamp in the visit log. Entries older than seven days are removed on access and during periodic cleanup.
 
 Open `/visit-logs` with the name `sxdmanz` and the server-only `VISIT_LOG_ADMIN_KEY` passphrase. Use a persistent writable volume for `VISIT_LOG_PATH` (defaults to `.data/visits.json`) and run a single server process. The file store is intended for local or single-server hosting. Serverless or multi-instance hosting requires a shared persistent store.
+
+## Drunk Deck online rooms
+
+Open `/drinking-game/online` to create or join a room. The host shares the six-character code or the invite link. The server owns the deck and turn order. A reconnect in the same browser restores the existing seat from local storage. Rooms expire 24 hours after the last change.
+
+For local multiplayer on the same Wi-Fi, run `npm run dev -- --hostname <LAN-IP>` and open the server's LAN address on the host and guest devices so the shared link points to an address reachable by the guests. The single-server store defaults to `.data/drunk-deck`. On a single self-hosted Node server, set `DRUNK_DECK_ROOM_DIRECTORY` to a persistent writable directory if needed.
+
+For Vercel or another multi-instance deployment:
+
+1. Apply [the Drunk Deck rooms schema](supabase/drunk-deck-rooms.sql) to the Supabase database.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and the server-only `SUPABASE_SERVICE_ROLE_KEY` in the deployment environment.
+3. Deploy the app. The room API uses the database revision to prevent simultaneous requests from drawing two cards.
+
+The online room shares mini-game instructions. Players run the activity in their group, and the current player marks it complete.

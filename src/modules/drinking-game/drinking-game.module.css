@@ -1,214 +1,28 @@
-.root {
-  --glass-ink: #20242a;
-  --glass-muted: #69717b;
-  --glass-surface: rgba(255, 255, 255, 0.62);
-  --glass-surface-raised: rgba(255, 255, 255, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-accent: #496882;
-  --glass-accent-soft: rgba(73, 104, 130, 0.16);
-  position: relative;
-  isolation: isolate;
-  color: var(--glass-ink);
-}
-
-.root[data-mode="dark"] {
-  --glass-ink: #f1f2f4;
-  --glass-muted: #a2a9b2;
-  --glass-surface: rgba(27, 30, 35, 0.64);
-  --glass-surface-raised: rgba(37, 41, 47, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-accent: #b8cee1;
-  --glass-accent-soft: rgba(184, 206, 225, 0.15);
-}
-
-.root::before {
-  position: absolute;
-  z-index: -1;
-  inset: -48px -32px;
-  border-radius: 36px;
-  background:
-    radial-gradient(ellipse at 12% 4%, rgba(194, 67, 63, 0.12), transparent 38%),
-    radial-gradient(ellipse at 90% 24%, rgba(111, 151, 194, 0.18), transparent 42%);
-  content: "";
-  pointer-events: none;
-}
-
-.root[data-mode="dark"]::before {
-  background:
-    radial-gradient(ellipse at 12% 4%, rgba(194, 67, 63, 0.16), transparent 38%),
-    radial-gradient(ellipse at 90% 24%, rgba(111, 151, 194, 0.14), transparent 42%);
-}
-
-.title {
-  background-image: linear-gradient(110deg, #f4efe9 0%, #c2433f 48%, #6f97c2 100%) !important;
-  -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 8px 24px rgba(55, 69, 83, 0.14));
-}
-
-.root[data-mode="dark"] .title {
-  background-image: linear-gradient(110deg, #f4efe9 0%, #e9c2b8 48%, #9bb9d6 100%) !important;
-}
-
-.root :global(.MuiPaper-root),
-.root :global(.ant-card) {
-  border: 1px solid var(--glass-border) !important;
-  border-radius: 24px !important;
-  background-color: var(--glass-surface) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    0 18px 46px -30px rgba(13, 24, 36, 0.42) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.35);
-  backdrop-filter: blur(22px) saturate(1.35);
-}
-
-.root[data-mode="dark"] :global(.MuiPaper-root),
-.root[data-mode="dark"] :global(.ant-card) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 20px 50px -30px rgba(0, 0, 0, 0.8) !important;
-}
-
-.root :global(.ant-card .ant-card-body) {
-  border-radius: 23px !important;
-  background-color: transparent !important;
-}
-
-.root :global(button),
-.root :global(.ant-btn),
-.root :global(.MuiButton-root) {
-  border: 1px solid var(--glass-border) !important;
-  border-radius: 14px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-  font-weight: 650 !important;
-  letter-spacing: 0.02em !important;
-  text-transform: none !important;
-  transition:
-    transform 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease !important;
-}
-
-.root :global(button:hover),
-.root :global(.ant-btn:hover),
-.root :global(.MuiButton-root:hover) {
-  transform: translateY(-1px);
-}
-
-.root :global(.ant-btn-primary),
-.root :global(.MuiButton-contained) {
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  background-color: rgba(73, 104, 130, 0.9) !important;
-  background-image: linear-gradient(135deg, rgba(113, 147, 174, 0.92), rgba(53, 79, 101, 0.94)) !important;
-  color: #fff !important;
-}
-
-.root[data-mode="dark"] :global(.ant-btn-primary),
-.root[data-mode="dark"] :global(.MuiButton-contained) {
-  background-color: rgba(139, 166, 190, 0.92) !important;
-  background-image: linear-gradient(135deg, rgba(175, 198, 218, 0.94), rgba(95, 123, 148, 0.96)) !important;
-  color: #15191e !important;
-}
-
-.root :global(.ant-btn-default),
-.root :global(.MuiButton-outlined),
-.root :global(.MuiIconButton-root) {
-  background-color: var(--glass-surface-raised) !important;
-  color: var(--glass-ink) !important;
-}
-
-.root :global(.MuiInputBase-root),
-.root :global(.MuiInputBase-input),
-.root :global(.ant-input),
-.root :global(.ant-select-selector),
-.root :global(input),
-.root :global(textarea),
-.root :global(select) {
-  border-color: var(--glass-border) !important;
-  border-radius: 12px !important;
-  background-color: var(--glass-surface-raised) !important;
-  color: var(--glass-ink) !important;
-}
-
-.root :global(.MuiOutlinedInput-notchedOutline) {
-  border: 1px solid rgba(73, 104, 130, 0.28) !important;
-  border-radius: 12px !important;
-}
-
-.root[data-mode="dark"] :global(.MuiOutlinedInput-notchedOutline) {
-  border-color: rgba(184, 206, 225, 0.24) !important;
-}
-
-.root :global(.MuiInputLabel-root),
-.root :global(.MuiTypography-root) {
-  color: inherit;
-}
-
-.root :global(.ant-tag),
-.root :global(.MuiChip-root) {
-  border: 1px solid var(--glass-border) !important;
-  border-radius: 999px !important;
-  background-color: var(--glass-accent-soft) !important;
-  color: var(--glass-ink) !important;
-  letter-spacing: 0.02em !important;
-}
-
-.root :global([style*="linear-gradient"]) {
-  background-image: linear-gradient(135deg, rgba(113, 147, 174, 0.92), rgba(53, 79, 101, 0.94)) !important;
-}
-
-.root[data-mode="dark"] :global([style*="linear-gradient"]) {
-  background-image: linear-gradient(135deg, rgba(175, 198, 218, 0.94), rgba(95, 123, 148, 0.96)) !important;
+.board,
+.cardDialog {
+  --game-card-width: min(300px, calc(100vw - 96px), max(200px, calc(70dvh - 44px)));
 }
 
 .drawCardFace {
-  border: 1px solid rgba(255, 255, 255, 0.62);
-  border-radius: 18px;
+  border: 1px solid #c9d8e5;
+  border-radius: 22px;
   background:
-    radial-gradient(ellipse at 12% 8%, rgba(233, 194, 184, 0.44), transparent 45%),
-    radial-gradient(ellipse at 88% 88%, rgba(111, 151, 194, 0.4), transparent 48%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(218, 228, 237, 0.38));
+    radial-gradient(ellipse at 12% 8%, rgba(233, 194, 184, 0.32), transparent 45%),
+    radial-gradient(ellipse at 88% 88%, rgba(111, 151, 194, 0.25), transparent 48%),
+    linear-gradient(145deg, #fff, #eaf0f7);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 16px 36px -18px rgba(27, 44, 61, 0.56);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
-}
-
-.root[data-mode="dark"] .drawCardFace {
-  border-color: rgba(255, 255, 255, 0.22);
-  background:
-    radial-gradient(ellipse at 12% 8%, rgba(151, 78, 80, 0.34), transparent 45%),
-    radial-gradient(ellipse at 88% 88%, rgba(86, 126, 164, 0.38), transparent 48%),
-    linear-gradient(145deg, rgba(54, 59, 67, 0.82), rgba(24, 29, 36, 0.76));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 18px 40px -18px rgba(0, 0, 0, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 20px 42px -18px rgba(27, 44, 61, 0.42);
 }
 
 .drawCardFace:hover {
-  border-color: rgba(255, 255, 255, 0.86);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 20px 42px -16px rgba(27, 44, 61, 0.64);
-}
-
-.root[data-mode="dark"] .drawCardFace:hover {
-  border-color: rgba(255, 255, 255, 0.36);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    0 20px 42px -16px rgba(0, 0, 0, 0.86);
+  border-color: #8eacc8;
 }
 
 .cardDialog {
   --card-dialog-ink: #20242a;
   --card-dialog-surface: rgba(255, 255, 255, 0.78);
   --card-dialog-rim: rgba(255, 255, 255, 0.82);
-}
-
-.cardDialog[data-mode="dark"] {
-  --card-dialog-ink: #f1f2f4;
-  --card-dialog-surface: rgba(30, 34, 40, 0.84);
-  --card-dialog-rim: rgba(255, 255, 255, 0.18);
 }
 
 .cardDialog :global(.MuiDialog-container) {
@@ -221,29 +35,10 @@
   max-height: calc(100dvh - 32px);
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--card-dialog-rim) !important;
-  border-radius: 24px !important;
-  background-color: var(--card-dialog-surface) !important;
-  background-image:
-    radial-gradient(ellipse at 4% 0%, rgba(194, 67, 63, 0.1), transparent 38%),
-    radial-gradient(ellipse at 96% 24%, rgba(111, 151, 194, 0.16), transparent 42%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(230, 236, 242, 0.2)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 28px 72px -36px rgba(18, 30, 42, 0.58) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(1.35);
-  backdrop-filter: blur(26px) saturate(1.35);
-}
-
-.cardDialog[data-mode="dark"] :global(.MuiDialog-paper).cardDialogPaper {
-  background-color: var(--card-dialog-surface) !important;
-  background-image:
-    radial-gradient(ellipse at 4% 0%, rgba(130, 48, 49, 0.16), transparent 38%),
-    radial-gradient(ellipse at 96% 24%, rgba(72, 106, 138, 0.2), transparent 42%),
-    linear-gradient(145deg, rgba(42, 47, 54, 0.88), rgba(20, 23, 28, 0.88)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 28px 72px -36px rgba(0, 0, 0, 0.88) !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
 }
 
 .cardDialog .cardDialogContent {
@@ -252,7 +47,7 @@
   overflow-y: auto;
   padding: 12px 16px 16px;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+
 }
 
 .cardDialog .cardDialogClose {
@@ -274,8 +69,7 @@
 
 .cardDialog .cardStage {
   flex: none;
-  width: min(280px, calc(100vw - 64px), calc(70dvh - 208px));
-  min-width: 180px;
+  width: var(--game-card-width);
   aspect-ratio: 7 / 10;
   margin: 12px auto 0;
   perspective: 1000px;
@@ -296,88 +90,347 @@
   border-radius: 22px !important;
 }
 
-.cardDialog .cardBack {
-  border: 1px solid rgba(255, 255, 255, 0.5) !important;
-  background:
-    radial-gradient(ellipse at 18% 12%, rgba(233, 194, 184, 0.9), transparent 42%),
-    radial-gradient(ellipse at 86% 84%, rgba(111, 151, 194, 0.84), transparent 46%),
-    linear-gradient(145deg, #342b35, #18232d) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    0 24px 48px -24px rgba(14, 22, 31, 0.72) !important;
+.cardDialog .revealCardBack {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  color: #20242a;
+  backface-visibility: hidden;
 }
 
-.cardDialog[data-mode="dark"] .cardBack {
-  background:
-    radial-gradient(ellipse at 18% 12%, rgba(141, 73, 74, 0.82), transparent 42%),
-    radial-gradient(ellipse at 86% 84%, rgba(76, 111, 145, 0.82), transparent 46%),
-    linear-gradient(145deg, #27232b, #12191f) !important;
+.cardDialog :global(.MuiDialog-paper).turnHandoffPaper {
+  width: var(--game-card-width);
+  margin: 0;
+  overflow: visible;
+  border: 0 !important;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cardDialog .turnHandoffCard {
+  box-sizing: border-box;
+  aspect-ratio: 7 / 10;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: clamp(12px, 5vw, 24px);
+  color: #20242a;
+  cursor: pointer;
+  font: inherit;
+  text-align: center;
+}
+
+.cardDialog .turnHandoffCard:focus-visible {
+  outline: 3px solid #ffda87;
+  outline-offset: 4px;
+}
+
+.cardBackIcon {
+  font-size: clamp(2rem, 12dvh, 4.5rem) !important;
+  color: #ffda87;
+
+}
+
+.turnHandoffTitle {
+  display: grid;
+  gap: 4px;
+  min-height: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.turnHandoffTitle strong {
+  font-size: clamp(1.125rem, 6vw, 1.65rem);
+  line-height: 1.3;
 }
 
 .cardDialog .cardFront {
-  padding: clamp(16px, 6vw, 24px);
-  border-width: 2px !important;
-  background-color: var(--card-dialog-surface) !important;
-  background-image: linear-gradient(145deg, var(--card-dialog-surface), rgba(255, 255, 255, 0.9)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 24px 48px -24px rgba(14, 22, 31, 0.62) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  backdrop-filter: blur(20px) saturate(1.3);
-}
-
-.cardDialog[data-mode="dark"] .cardFront {
-  background-color: var(--card-dialog-surface) !important;
-  background-image: linear-gradient(145deg, rgba(45, 49, 56, 0.92), rgba(27, 31, 37, 0.96)) !important;
-}
-
-.cardDialog .cardActionPanel {
+  position: absolute;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 1dvh, 8px);
+  padding: clamp(10px, 3vw, 20px);
+  border-style: solid;
+  border-width: 2px;
+  background: linear-gradient(145deg, #fffef9, #fff6de);
+  color: #20242a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 24px 48px -24px rgba(14, 22, 31, 0.62);
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+  color-scheme: light;
+}
+
+.cardFront[data-interactive="true"] {
+  cursor: pointer;
+}
+
+.cardFront:has(.cardAdvance:focus-visible) {
+  outline: 3px solid #bb9040;
+  outline-offset: 3px;
+}
+
+.cardAdvance {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cardIndex {
+  display: flex;
   flex: none;
-  width: min(320px, 100%);
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid var(--card-dialog-rim) !important;
-  border-radius: 20px !important;
-  background-color: var(--card-dialog-surface) !important;
-  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.75), rgba(235, 241, 245, 0.64)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    0 18px 42px -28px rgba(18, 30, 42, 0.5) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.3);
-  backdrop-filter: blur(22px) saturate(1.3);
+  justify-content: space-between;
+  align-items: center;
+  font-family: Outfit, sans-serif;
+  font-size: clamp(1.75rem, 6dvh, 2.75rem);
+  font-weight: 900;
+  line-height: 1;
 }
 
-.cardDialog[data-mode="dark"] .cardActionPanel {
-  background-color: var(--card-dialog-surface) !important;
-  background-image: linear-gradient(145deg, rgba(43, 48, 55, 0.94), rgba(25, 29, 35, 0.96)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 18px 42px -28px rgba(0, 0, 0, 0.8) !important;
+.cardIndexBottom {
+  transform: rotate(180deg);
 }
 
-@media (max-height: 620px) {
-  .cardDialog .cardDialogContent {
-    padding-top: 8px;
-    padding-bottom: 12px;
-  }
-
-  .cardDialog .cardStage {
-    width: min(260px, calc(100vw - 64px), calc(70dvh - 208px));
-    min-width: 160px;
-    margin-top: 8px;
-  }
-
-  .cardDialog .cardActionPanel {
-    margin-top: 12px;
-    padding: 12px;
-  }
+.cardRule {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
 }
 
+.cardRuleText {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin: auto 0;
+  overflow-wrap: anywhere;
+}
+
+.cardRuleSuit {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: -1;
+  transform: translate(-50%, -50%);
+  font-size: 7rem;
+  line-height: 1;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.cardFront .cardRuleTitle {
+  font-size: clamp(1rem, 3.1dvh, 1.4rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.cardFront .cardRuleDescription {
+  margin-top: 5px;
+  color: #485768;
+  font-size: clamp(0.75rem, 2.2dvh, 0.95rem);
+  line-height: 1.4;
+}
+
+.cardFront .cardKingNotice {
+  margin-top: 6px;
+  color: #9f183d;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cardFooter {
+  display: grid;
+  gap: 4px;
+  max-height: 42%;
+  overflow: auto;
+  padding: 5px 2px 2px;
+  border-top: 1px solid #d8e2ec;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cardFront .cardPlayer {
+  color: #115341;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.cardFront .cardEffect {
+  color: #485768;
+  font-size: 0.75rem;
+}
+
+.cardFront .cardFooter :global(.MuiInputLabel-root),
+.cardFront .cardFooter :global(.MuiInputBase-root),
+.cardFront .cardFooter :global(.MuiSvgIcon-root) {
+  color: #34475b;
+}
+
+.cardFront .cardFooter :global(.MuiOutlinedInput-notchedOutline) {
+  border-color: #96a8bb;
+}
+
+.cardSkip {
+  justify-self: center;
+  border: 0;
+  background: transparent;
+  color: #485768;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+  text-decoration: underline;
+}
+
+.board {
+  width: min(100%, 760px);
+  padding: 16px clamp(12px, 4vw, 32px) 32px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+
+.board button { cursor: pointer; }
+.bar, .bar button, .score, .queue, .queue span, .result div, .status div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bar { padding-bottom: 14px; border-bottom: 1px solid #edcd8255; }
+.bar strong { margin-right: auto; font: 19px var(--font-archivo-black), sans-serif; color: var(--gold); }
+.bar button, .status button {
+  background: #032c2680;
+  border: 1px solid #fff8de55;
+  border-radius: 12px;
+  padding: 9px;
+  font-size: 14px;
+  gap: 4px;
+}
+.bar svg { font-size: 18px; }
+.bar button:hover, .status button:hover { background: #15634f; }
+.score { justify-content: space-around; margin: 14px auto; font-size: 15px; }
+.score b { color: var(--gold); font-size: 18px; }
+.felt {
+  background: radial-gradient(ellipse, #22836688, #00342c66);
+  border: 1px solid #edcd8299;
+  border-radius: 32px;
+  box-shadow: inset 0 0 0 5px #063d35, inset 0 0 0 6px #edcd8244, inset 0 12px 48px #001b1633;
+  text-align: center;
+  padding: 20px 12px;
+}
+.board h1 { font-size: clamp(26px, 4dvh, 36px) !important; line-height: 1.35 !important; color: var(--gold); }
+.felt > span, .summary p { color: #d2e9dd; }
+.deckCard, .cardDialog .cardBack {
+  color: #fff8de;
+  border-radius: 22px;
+  background: radial-gradient(ellipse, #12304e 19%, transparent 80%),
+    repeating-linear-gradient(45deg,transparent 0 10px,#ffdb8730 10px 11px),
+    repeating-linear-gradient(-45deg,transparent 0 10px,#ffdb8730 10px 11px), #183454;
+  border: 5px solid #fff9e9;
+  box-shadow: inset 0 0 0 5px #183454, inset 0 0 0 7px #dcb965;
+}
+.deckCard {
+  margin: 16px auto 30px;
+  width: var(--game-card-width);
+  aspect-ratio: 7/10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  filter: drop-shadow(0 4px #ad9d80) drop-shadow(0 4px #fff8de) drop-shadow(0 12px 10px #00291f88);
+}
+.deckCard strong { color: var(--gold); font: clamp(18px, 3vh, 24px) var(--font-archivo-black),sans-serif; }
+.deckCard span { border-top: 1px solid #dcb96599; padding: 10px 12px 0; }
+.deckCard:active { transform: translateY(3px); }
+.queue { gap: 10px 18px; }
+.queue span { color: #d2e9dd; max-width: 100%; font-size: 14px; }
+.queue b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px dashed #fff3ce;
+  color: white;
+  background: #265984;
+}
+.queue [aria-current="true"] { color: var(--gold); font-weight: bold; }
+.queue [aria-current="true"] b { background: #b33244; outline: 2px solid var(--gold); outline-offset: 1px; }
+.status > * { padding: 12px; border-bottom: 1px solid #edcd8255; }
+.status div { justify-content: space-between; }
+.status small { width: 100%; color: #d2e9dd; }
+.summary { text-align: center; max-width: 588px; margin: 12px auto; }
+.summary > span { font: 60px Georgia,serif; color: var(--gold); }
+.summary > strong { display: block; color: var(--gold); margin: 10px; }
+.result { text-align: left; margin-bottom: 14px; }
+.result div { justify-content: flex-start; gap: 5px; margin-top: 6px; }
+.result span {
+  background: white;
+  border: 1px solid #d6cdb6;
+  border-radius: 6px;
+  padding: 8px 4px;
+  min-width: 38px;
+  text-align: center;
+  font-weight: bold;
+}
+.cardFront, .result span { --suit: #142e35; }
+.board [data-suit="diamonds"], .board [data-suit="hearts"],
+.cardFront[data-suit="diamonds"], .cardFront[data-suit="hearts"] { --suit: #b32c40; }
+.cardIndex, .cardRuleSuit, .result span { color: var(--suit); }
+.cardDialog .cardFront { border-color: #dcb965; box-shadow: inset 0 0 0 4px #fff9e9, inset 0 0 0 5px #dbc591; }
+.cardFront .cardRuleTitle { font-size: clamp(17px, 3.1dvh, 22px) !important; line-height: 1.35 !important; color: #143932; }
+.cardDialog, .mini, .history {
+  --foreground: #143932;
+  --surface-soft: #fffef7;
+  --border: #d6cdb6;
+  color-scheme: light;
+}
+.cardDialog :global(.MuiBackdrop-root), .mini :global(.MuiBackdrop-root) { background: #001f1bbd !important; }
+.mini :global(.MuiDialog-paper), .history :global(.MuiDrawer-paper) {
+  background: #fff9e9 !important;
+  border: 4px double #cfa654 !important;
+  color: #143932;
+  overflow-wrap: anywhere;
+  max-width: calc(100vw - 24px);
+}
+.mini :global(.MuiDialogTitle-root) {
+  background: #104e40;
+  color: #ffda87 !important;
+  font-size: 21px !important;
+  line-height: 1.4 !important;
+  margin-bottom: 16px;
+}
+.mini :global(.MuiButton-outlined) {
+  color: #143932;
+  background: #fffef7;
+  border-color: #d6cdb6 !important;
+}
+.mini :global(.MuiButton-outlined:hover) { color: white; background: #115341; }
+.mini :global(.MuiButton-contained) {
+  background: linear-gradient(#ffe7a2,#edb256) !important;
+  color: #3c240b !important;
+  box-shadow: 0 3px #985821 !important;
+}
+.mini :global(.MuiButton-text), .history :global(.MuiIconButton-root) { color: #115341; background: transparent; }
+@media (max-width: 430px) {
+  .bar strong { width: 100%; text-align: center; }
+  .mini :global(.MuiDialog-paper) { margin: 12px; width: calc(100% - 24px); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .root :global(button),
-  .root :global(.ant-btn),
-  .root :global(.MuiButton-root) {
-    transition: none !important;
-  }
+  .cardDialog .card3d { transition: none !important; }
 }
+.gameIcon { margin-right: 12px; display: inline-flex; color: #ae6c1f; }
+.mini :global(.MuiButton-outlined:hover) .gameIcon { color: #ffda87; }
+.mini :global(.MuiTypography-h3) { font-size: 32px !important; }
+.mini :global(.MuiTypography-h5) { font-size: 21px !important; }

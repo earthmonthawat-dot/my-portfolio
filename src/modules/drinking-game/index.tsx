@@ -1,18 +1,12 @@
 "use client";
-import { useVisitorName } from "@/components/atoms/VisitorGate";
-import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import {
   Box,
   Typography,
-  Grid,
   TextField,
   Button as MuiButton,
   IconButton,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemSecondaryAction,
-  Paper,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -20,51 +14,29 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
-  Tooltip,
   Drawer,
 } from "@mui/material";
-import {
-  Card as AntCard,
-  Button as AntButton,
-  Tag,
-  Progress,
-  Space,
-} from "antd";
-import { getThemeColors, type AppThemeMode } from "@/theme/theme";
-import DeleteIcon from "@mui/icons-material/Delete";
-import AddIcon from "@mui/icons-material/Add";
+import { Button as AntButton } from "antd";
+import setup from "./setup.module.css";
+import PublicIcon from "@mui/icons-material/Public";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import HistoryIcon from "@mui/icons-material/History";
 import CloseIcon from "@mui/icons-material/Close";
 import LocalBarIcon from "@mui/icons-material/LocalBar";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import GroupAddIcon from "@mui/icons-material/GroupAdd";
 import GavelIcon from "@mui/icons-material/Gavel";
-import LinkIcon from "@mui/icons-material/Link";
+
 import { colors } from "@/theme/theme";
 import { miniGames, type MiniGameId } from "@/modules/mini-games";
+import {
+  CARD_EFFECTS, SUIT_COLORS, SUIT_SYMBOLS, createCustomRules, createDeck,
+  restoreCardCopy, updateRuleCopy,
+  type BuddyMode, type Card, type CardEffect, type CustomRule, type GameMode, type Rank, type RulePreset,
+} from "@/lib/drunk-deck";
 import styles from "./drinking-game.module.css";
 
-// Standard 52-card ranks and suits
-type Suit = "hearts" | "diamonds" | "clubs" | "spades";
-type Rank =
-  | "A"
-  | "2"
-  | "3"
-  | "4"
-  | "5"
-  | "6"
-  | "7"
-  | "8"
-  | "9"
-  | "10"
-  | "J"
-  | "Q"
-  | "K";
-type GameMode = "kings-cup" | "full-deck";
-type RulePreset = "standard" | "drinking";
-type BuddyMode = "replace" | "stack";
 type MiniGame = MiniGameId | "custom";
 type MathQuestion = {
   left: number;
@@ -73,244 +45,37 @@ type MathQuestion = {
   answer: number;
   options: number[];
 };
-type ActionType = "drink" | "game" | "rule" | "mate" | "cup";
-type RuleDefinition = { title: string; desc: string; actionType: ActionType };
+const ROUND_STORAGE_KEY = "drunk-deck:round:v1";
+
+function readSavedRound() {
+  try {
+    return window.localStorage.getItem(ROUND_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function clearSavedRound() {
+  try {
+    window.localStorage.removeItem(ROUND_STORAGE_KEY);
+  } catch {
+    // Storage may be disabled.
+  }
+}
+
+function subscribeToSavedRound(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+function emptySavedRound() {
+  return null;
+}
 
 const randomMathInt = (max: number) => {
   const bytes = new Uint32Array(1);
   window.crypto.getRandomValues(bytes);
   return bytes[0] % max;
-};
-
-interface Card {
-  id: string;
-  rank: Rank;
-  suit: Suit;
-  ruleTitle: string;
-  ruleDesc: string;
-  actionType: ActionType;
-  drawnBy?: string;
-}
-
-interface CustomRule {
-  rank: Rank;
-  title: string;
-  desc: string;
-  actionType: ActionType;
-}
-
-// Preset configurations for the game
-const DEFAULT_RULES: Record<Rank, RuleDefinition> = {
-  A: {
-    title: "A - ขวาขยับดริ๊งก์ ➡️",
-    desc: "คนทางขวาของคนจั่วต้องดื่ม 1 อึก!",
-    actionType: "drink",
-  },
-  "2": {
-    title: "2 - ชี้เป้าเลือกเพื่อน 👉",
-    desc: "ชี้เป้า! เลือกเพื่อนในวง 1 คนมาดื่มพร้อมกับคุณ",
-    actionType: "drink",
-  },
-  "3": {
-    title: "3 - ดื่มคนเดียว 👤",
-    desc: "หวานเจี๊ยบ! คนจั่วรับไป 1 อึกเต็มๆ",
-    actionType: "drink",
-  },
-  "4": {
-    title: "4 - แตะพื้นล่าช้า ⬇️",
-    desc: "ทุกคนต้องก้มแตะพื้นด่วน! ใครแตะพื้นช้าที่สุดในวง ดื่ม!",
-    actionType: "game",
-  },
-  "5": {
-    title: "5 - บัดดี้/คู่หูคู่ดื่ม 🔗",
-    desc: "เลือกเพื่อน 1 คนมาเป็นคู่หู หลังจากนี้ถ้าคุณดื่ม เขาต้องดื่มด้วย!",
-    actionType: "mate",
-  },
-  "6": {
-    title: "6 - สุภาพสตรีดริ๊งก์ 👩",
-    desc: "สาวๆ สุภาพสตรีในวงทุกคนต้องดื่มคนละ 1 อึก",
-    actionType: "drink",
-  },
-  "7": {
-    title: "7 - ชี้ฟ้าหาชะตา 🌤️",
-    desc: "ทุกคนต้องยกมือชี้ฟ้าทันที! ใครชี้ฟ้าช้าที่สุด ดื่ม!",
-    actionType: "game",
-  },
-  "8": {
-    title: "8 - สุภาพบุรุษดริ๊งก์ 🤵",
-    desc: "หนุ่มๆ สุภาพบุรุษในวงทุกคนต้องดื่มคนละ 1 อึก",
-    actionType: "drink",
-  },
-  "9": {
-    title: "9 - สัมผัสคำคล้องจอง 🗣️",
-    desc: "คนจั่วพูดคำเริ่มแรก จากนั้นทุกคนต้องพูดคำสะกด/สัมผัสสระเดียวกันวนไป ใครพูดช้าหรือซ้ำ ดื่ม!",
-    actionType: "game",
-  },
-  "10": {
-    title: "10 - ฉันไม่เคย... 🤫",
-    desc: 'คนจั่วบอกเรื่องที่ตัวเอง "ไม่เคยทำ" 1 อย่าง ใครในวงเคยทำสิ่งนั้น ดื่ม!',
-    actionType: "game",
-  },
-  J: {
-    title: "J - กฎเหล็กของกลุ่ม ⚖️",
-    desc: "ตั้งกฎใหม่ 1 ข้อให้ทุกคนต้องทำตาม (เช่น ห้ามพูดคำหยาบ, ห้ามแตะโทรศัพท์) ใครเผลอทำผิดกฎ ดื่ม!",
-    actionType: "rule",
-  },
-  Q: {
-    title: "Q - ห้ามคุยกับราชินี 👑",
-    desc: "คุณคือ Question Master! ใครเผลอคุยหรือตอบคำถามคุณ ต้องดื่ม! (จนกว่าจะมีคนจั่วได้ Q ใบถัดไป)",
-    actionType: "game",
-  },
-  K: {
-    title: "K - ราชาแห่งเกมส์ 🏆",
-    desc: "สั่งใครก็ได้ ทำอะไรฏ้ได้ แค่อยู่ในขอบเขต!",
-    actionType: "cup",
-  },
-};
-
-const DRINKING_RULES: Record<Rank, RuleDefinition> = {
-  A: {
-    title: "A - แจก 1 ส่วน 🎯",
-    desc: "เลือกเพื่อน 1 คนดื่ม 1/4 แก้ว (หรือเลือกดื่มเอง)",
-    actionType: "drink",
-  },
-  "2": {
-    title: "2 - แจก 2 ส่วน ✌️",
-    desc: "เลือกเพื่อน 1 คนดื่ม 2/4 แก้ว (หารให้เพื่อนกี่คนก็ได้)",
-    actionType: "drink",
-  },
-  "3": {
-    title: "3 - แจก 3 ส่วน 🤟",
-    desc: "เลือกเพื่อนดื่มรวม 3/4 แก้ว (หารให้เพื่อนกี่คนก็ได้)",
-    actionType: "drink",
-  },
-  "4": {
-    title: "4 - แจก 4 ส่วน (ยกแก้ว!) 🍺",
-    desc: "เลือกเพื่อนดื่มรวม 4/4 แก้ว (จะสั่งคนเดียวหมดแก้ว หรือหารกี่คนก็ได้)",
-    actionType: "drink",
-  },
-  "5": {
-    title: "5 - หาบัดดี้ร่วมชะตากรรม 👯‍♂️",
-    desc: "เลือกบัดดี้ 1 คน ใครโดนสั่งดื่ม บัดดี้ต้องดื่มตาม! (เป็นจนกว่าจะมีคนจั่วได้ 5 ใบใหม่)",
-    actionType: "mate",
-  },
-  "6": {
-    title: "6 - สร้างมินิเกม 🎮",
-    desc: "คนจั่วเลือกมินิเกมมาเล่น 1 เกม คนแพ้ต้องดื่ม! (ดูไอเดียเกมด้านล่าง)",
-    actionType: "game",
-  },
-  "7": {
-    title: "7 - ดื่มทั้งวง! 🍻",
-    desc: "ทุกคนในวงยกดื่มพร้อมกันคนละ 1 อึก",
-    actionType: "drink",
-  },
-  "8": {
-    title: "8 - การ์ดนางฟ้า 👼",
-    desc: "เก็บไว้กับตัวได้! ใช้รอดจากการดื่ม 1 ครั้ง หรือใช้ขอตัวไปเข้าห้องน้ำ (ใช้ได้ครั้งเดียว)",
-    actionType: "game",
-  },
-  "9": {
-    title: "9 - คนซ้ายมือดื่ม ⬅️",
-    desc: "เพื่อนที่นั่งทางซ้ายมือของคนจั่ว ดื่ม 1 อึก",
-    actionType: "drink",
-  },
-  "10": {
-    title: "10 - คนขวามือดื่ม ➡️",
-    desc: "เพื่อนที่นั่งทางขวามือของคนจั่ว ดื่ม 1 อึก",
-    actionType: "drink",
-  },
-  J: {
-    title: "J - พระเจ้าสร้างกฎ 📜",
-    desc: "ตั้งกฎใหม่ขึ้นมา 1 ข้อ (เช่น ห้ามใช้มือขวายกแก้ว) ใครฝ่าฝืนดื่ม 1 อึก! (อยู่จนจบเกม)",
-    actionType: "game",
-  },
-  Q: {
-    title: "Q - ห้ามคุยด้วย 🤐",
-    desc: "ห้ามใครพูดคุยกับคนจั่วได้ใบนี้! ใครหลุดพูดด้วย ดื่ม 1 อึก",
-    actionType: "game",
-  },
-  K: {
-    title: "K - คำสั่งราชา 👑",
-    desc: "สั่งใครทำอะไรก็ได้ 1 อย่าง (ถ้าทำไม่ได้หรือไม่ทำ ต้องดื่มหมดแก้ว!)",
-    actionType: "cup",
-  },
-};
-
-const createCustomRules = (preset: RulePreset): Record<Rank, CustomRule> => {
-  const source = preset === "drinking" ? DRINKING_RULES : DEFAULT_RULES;
-  const rules: Partial<Record<Rank, CustomRule>> = {};
-  (Object.keys(source) as Rank[]).forEach((rank) => {
-    rules[rank] = { rank, ...source[rank] };
-  });
-  return rules as Record<Rank, CustomRule>;
-};
-
-const buildFairDeck = (cards: Card[]) => {
-  const remaining = [...cards];
-  const ordered: Card[] = [];
-
-  while (remaining.length > 0) {
-    const recentCards = ordered.slice(-4);
-    const weightedCards = remaining.map((card) => {
-      let weight = 1;
-
-      const sameRankMatches = recentCards.filter(
-        (item) => item.rank === card.rank,
-      ).length;
-      const sameSuitMatches = recentCards.filter(
-        (item) => item.suit === card.suit,
-      ).length;
-      const sameExactMatches = recentCards.filter(
-        (item) => item.id === card.id,
-      ).length;
-
-      if (sameRankMatches > 0) weight -= 0.62 * sameRankMatches;
-      if (sameSuitMatches > 0) weight -= 0.24 * sameSuitMatches;
-      if (sameExactMatches > 0) weight = 0;
-
-      return { card, weight: Math.max(weight, 0.08) };
-    });
-
-    const totalWeight = weightedCards.reduce(
-      (sum, item) => sum + item.weight,
-      0,
-    );
-
-    let threshold = Math.random() * totalWeight;
-    let selected = weightedCards[0];
-
-    for (const item of weightedCards) {
-      threshold -= item.weight;
-      if (threshold <= 0) {
-        selected = item;
-        break;
-      }
-    }
-
-    ordered.push(selected.card);
-    const indexToRemove = remaining.findIndex(
-      (card) => card.id === selected.card.id,
-    );
-    if (indexToRemove >= 0) {
-      remaining.splice(indexToRemove, 1);
-    }
-  }
-
-  return ordered;
-};
-
-const SUIT_SYMBOLS: Record<Suit, string> = {
-  hearts: "♥",
-  diamonds: "♦",
-  clubs: "♣",
-  spades: "♠",
-};
-
-const SUIT_COLORS: Record<Suit, string> = {
-  hearts: "#ef4444", // Red
-  diamonds: "#f97316", // Orange-Red
-  clubs: "#38bdf8", // Blue
-  spades: "#a855f7", // Purple
 };
 
 const createMathQuestion = (): MathQuestion => {
@@ -350,32 +115,13 @@ const createMathQuestion = (): MathQuestion => {
   return { left, right, operator, answer, options };
 };
 
-export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
-  const palette = getThemeColors(mode);
-  const visitorName = useVisitorName();
-  const isDark = mode === "dark";
-  const shellBackground = isDark
-    ? "rgba(17, 24, 39, 0.65)"
-    : "rgba(255, 255, 255, 0.78)";
-  const shellBorder = isDark
-    ? "rgba(255, 255, 255, 0.08)"
-    : "rgba(15, 23, 42, 0.08)";
+export default function DrinkingGameModule() {
   // Game states
   const [gameState, setGameState] = useState<"setup" | "playing" | "gameover">(
     "setup",
   );
-  const [players, setPlayers] = useState<string[]>([
-    visitorName || "Earth",
-    "Boat",
-    "Aris",
-    "Lekk",
-    "MIFFY",
-    "Kidnap",
-    "Ohm",
-    "Marky",
-    "Iicepp",
-  ]);
-  const [newPlayerName, setNewPlayerName] = useState("");
+  const [players, setPlayers] = useState(["ผู้เล่น 1", "ผู้เล่น 2"]);
+  const [playerError, setPlayerError] = useState("");
   const [activePlayerIndex, setActivePlayerIndex] = useState(0);
   const [gameMode, setGameMode] = useState<GameMode>("full-deck");
   const [rulePreset, setRulePreset] = useState<RulePreset>("drinking");
@@ -412,6 +158,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
   const [miniGameEndsRound, setMiniGameEndsRound] = useState(false);
   const [customMiniGameName, setCustomMiniGameName] = useState("");
   const [customMiniGameRules, setCustomMiniGameRules] = useState("");
+  const [countingPlayerIndex, setCountingPlayerIndex] = useState(0);
   const [countingTarget, setCountingTarget] = useState(21);
   const [countingNumber, setCountingNumber] = useState(0);
   const [countingStarted, setCountingStarted] = useState(false);
@@ -435,79 +182,157 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
   const [newCustomJackRule, setNewCustomJackRule] = useState("");
   const [fourthKingLoser, setFourthKingLoser] = useState("");
 
-  // Auto-fill names for testing / quick start
-  const handleAutoFill = () => {
-    setPlayers(["A", "B", "C", "D", "E", "F", "G"]);
+  const savedRound = useSyncExternalStore(
+    subscribeToSavedRound,
+    readSavedRound,
+    emptySavedRound,
+  );
+  const round = {
+    gameState,
+    players,
+    activePlayerIndex,
+    gameMode,
+    rulePreset,
+    buddyMode,
+    deck,
+    discardPile,
+    currentCard,
+    kingsCount,
+    angelCards,
+    customRules,
+    activeMates,
+    activeJackRules,
+    questionMaster,
+    isMiniGameOpen,
+    selectedMiniGame,
+    miniGameEndsRound,
+    customMiniGameName,
+    customMiniGameRules,
+    countingPlayerIndex,
+    countingTarget,
+    countingNumber,
+    countingStarted,
+    countingTargetVisible,
+    countingLoser,
+    mathQuestion,
+    mathTimeLeft,
+    mathScore,
+    mathGameStarted,
+    mathGameOver,
+    mathPenalty,
+    selectedMate,
+    newCustomJackRule,
+    fourthKingLoser,
   };
+  const serializedRound = gameState === "setup" ? null : JSON.stringify(round);
 
-  // Add new player
-  const handleAddPlayer = () => {
-    const name = newPlayerName.trim();
-    if (!name) return;
-    if (players.includes(name)) {
-      alert("ชื่อซ้ำกันกรุณากรอกชื่ออื่นครับ");
+  useEffect(() => {
+    if (!serializedRound) return;
+    try {
+      window.localStorage.setItem(ROUND_STORAGE_KEY, serializedRound);
+    } catch {
+      // The current round can still be played when storage is unavailable.
+    }
+  }, [serializedRound]);
+
+  const resumeRound = () => {
+    if (!savedRound) return;
+
+    let saved: typeof round;
+    try {
+      saved = JSON.parse(savedRound);
+    } catch {
+      clearSavedRound();
+      setPlayerError("เปิดรอบที่บันทึกไว้ไม่ได้ กรุณาเริ่มรอบใหม่");
       return;
     }
-    setPlayers([...players, name]);
-    setNewPlayerName("");
-  };
 
-  // Remove player
-  const handleRemovePlayer = (index: number) => {
-    if (players.length <= 2) {
-      alert("ต้องการผู้เล่นอย่างน้อย 2 คนครับ");
-      return;
-    }
-    const updated = players.filter((_, i) => i !== index);
-    setPlayers(updated);
-  };
-
-  // Generate and Shuffle Deck
-  const initializeGame = () => {
-    if (players.length < 2) {
-      alert("ต้องการผู้เล่นอย่างน้อย 2 คนเพื่อเริ่มเกมครับ");
+    if (
+      !saved ||
+      (saved.gameState !== "playing" && saved.gameState !== "gameover") ||
+      !Array.isArray(saved.players) ||
+      saved.players.length < 2 ||
+      !saved.players[saved.activePlayerIndex] ||
+      !Array.isArray(saved.deck) ||
+      !Array.isArray(saved.discardPile) ||
+      !saved.customRules
+    ) {
+      clearSavedRound();
+      setPlayerError("เปิดรอบที่บันทึกไว้ไม่ได้ กรุณาเริ่มรอบใหม่");
       return;
     }
 
-    // Create deck of 52 cards
-    const suits: Suit[] = ["hearts", "diamonds", "clubs", "spades"];
-    const ranks: Rank[] = [
-      "A",
-      "2",
-      "3",
-      "4",
-      "5",
-      "6",
-      "7",
-      "8",
-      "9",
-      "10",
-      "J",
-      "Q",
-      "K",
-    ];
-    const tempDeck: Card[] = [];
-
-    ranks.forEach((rank) => {
-      suits.forEach((suit) => {
-        const rule = customRules[rank];
-        tempDeck.push({
-          id: `${rank}-${suit}`,
-          rank,
-          suit,
-          ruleTitle: rule.title,
-          ruleDesc: rule.desc,
-          actionType: rule.actionType,
-        });
-      });
+    setGameState(saved.gameState);
+    setPlayers(saved.players);
+    setActivePlayerIndex(saved.activePlayerIndex);
+    setGameMode(saved.gameMode);
+    setRulePreset(saved.rulePreset);
+    setBuddyMode(saved.buddyMode);
+    const restoreCard = (card: Card) => restoreCardCopy(card, saved.rulePreset);
+    setDeck(saved.deck.map(restoreCard));
+    setDiscardPile(saved.discardPile.map(restoreCard));
+    setCurrentCard(saved.currentCard ? restoreCard(saved.currentCard) : null);
+    setKingsCount(saved.kingsCount);
+    setAngelCards(saved.angelCards);
+    const restoredRules = { ...saved.customRules };
+    (Object.keys(restoredRules) as Rank[]).forEach((rank) => {
+      const rule = restoredRules[rank];
+      restoredRules[rank] = updateRuleCopy(rule, rule.effect, saved.rulePreset);
     });
+    setCustomRules(restoredRules);
+    setActiveMates(saved.activeMates);
+    setActiveJackRules(saved.activeJackRules);
+    setQuestionMaster(saved.questionMaster);
+    setIsMiniGameOpen(saved.isMiniGameOpen);
+    setSelectedMiniGame(saved.selectedMiniGame);
+    setMiniGameEndsRound(saved.miniGameEndsRound);
+    setCustomMiniGameName(saved.customMiniGameName);
+    setCustomMiniGameRules(saved.customMiniGameRules);
+    setCountingPlayerIndex(saved.countingPlayerIndex);
+    setCountingTarget(saved.countingTarget);
+    setCountingNumber(saved.countingNumber);
+    setCountingStarted(saved.countingStarted);
+    setCountingTargetVisible(saved.countingTargetVisible);
+    setCountingLoser(saved.countingLoser);
+    setMathQuestion(saved.mathQuestion);
+    setMathTimeLeft(saved.mathTimeLeft);
+    setMathScore(saved.mathScore);
+    setMathGameStarted(saved.mathGameStarted);
+    setMathGameOver(saved.mathGameOver);
+    setMathPenalty(saved.mathPenalty);
+    setSelectedMate(saved.selectedMate);
+    setNewCustomJackRule(saved.newCustomJackRule);
+    setFourthKingLoser(saved.fourthKingLoser);
+    setIsCardModalOpen(Boolean(saved.currentCard));
+    setIsCardFlipped(Boolean(saved.currentCard));
+    setPlayerError("");
+  };
 
-    const fairDeck = buildFairDeck(tempDeck);
+  const resizePlayers = (count: number) => {
+    const names = players.slice(0, count);
+    let number = names.length + 1;
+    while (names.length < count) {
+      const name = `ผู้เล่น ${number++}`;
+      if (!names.some((existing) => existing.trim() === name)) names.push(name);
+    }
+    setPlayers(names);
+    setPlayerError("");
+  };
 
-    setDeck(fairDeck);
+  const initializeGame = () => {
+    const names = players.map((name) => name.trim());
+    if (names.some((name) => !name) || new Set(names).size !== names.length) {
+      setPlayerError("กรอกชื่อผู้เล่นให้ครบและใช้ชื่อไม่ซ้ำกัน");
+      return;
+    }
+
+    setPlayers(names);
+    setPlayerError("");
+    setDeck(createDeck(customRules));
     setDiscardPile([]);
     setCurrentCard(null);
     setKingsCount(0);
+    setFourthKingLoser("");
     setAngelCards({});
     setActivePlayerIndex(0);
     setActiveMates([]);
@@ -516,58 +341,45 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
     setGameState("playing");
   };
 
-  // Draw a card
-  const handleDrawCard = (
-    playerIndex = activePlayerIndex,
-    sourceDeck = deck,
-  ) => {
-    if (sourceDeck.length === 0) {
-      setGameState("gameover");
+  useEffect(() => {
+    if (!isCardModalOpen || !currentCard || isCardFlipped) return;
+    const timer = window.setTimeout(() => setIsCardFlipped(true), 300);
+    return () => window.clearTimeout(timer);
+  }, [currentCard, isCardFlipped, isCardModalOpen]);
+
+  const handleDrawCard = () => {
+    if (isMiniGameOpen) return;
+    if (currentCard) {
+      setIsCardModalOpen(true);
       return;
     }
 
-    const nextDeck = [...sourceDeck];
-    const card = nextDeck.pop()!;
+    const card = deck[deck.length - 1];
+    if (!card) return;
 
+    const playerName = players[activePlayerIndex];
     setCurrentCard(card);
-    setDeck(nextDeck);
+    setDeck(deck.slice(0, -1));
     setIsCardModalOpen(true);
     setIsCardFlipped(false);
-
-    // Reset inputs for card actions
     setSelectedMate("");
     setNewCustomJackRule("");
 
-    // Trigger flip animation after short delay
-    setTimeout(() => {
-      setIsCardFlipped(true);
-
-      // If it's a King, increment King's Cup count
-      if (card.rank === "K") {
-        const nextKingsCount = kingsCount + 1;
-        setKingsCount(nextKingsCount);
-
-        // The fourth King ends King's Cup mode after the card is dismissed.
-        if (gameMode === "kings-cup" && nextKingsCount === 4) {
-          setFourthKingLoser(players[playerIndex]);
-          // Wait for player to view card, then they will dismiss and trigger gameover
-        }
+    if (card.rank === "K") {
+      setKingsCount(kingsCount + 1);
+      if (gameMode === "kings-cup" && kingsCount === 3) {
+        setFourthKingLoser(playerName);
       }
+    }
 
-      // The drinking preset's 8 is an angel card that the drawer can keep.
-      if (card.rank === "8" && card.actionType === "game") {
-        const playerName = players[playerIndex];
-        setAngelCards((currentCards) => ({
-          ...currentCards,
-          [playerName]: (currentCards[playerName] ?? 0) + 1,
-        }));
-      }
+    if (card.effect === "angel") {
+      setAngelCards((currentCards) => ({
+        ...currentCards,
+        [playerName]: (currentCards[playerName] ?? 0) + 1,
+      }));
+    }
 
-      // If it's a Queen, set active Question Master immediately
-      if (card.rank === "Q") {
-        setQuestionMaster(players[playerIndex]);
-      }
-    }, 300);
+    if (card.effect === "question") setQuestionMaster(playerName);
   };
 
   const handleDismissCardModal = () => {
@@ -575,15 +387,30 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
   };
 
   // Dismiss drawn card modal and finalize actions
+  const endsRound = gameMode === "kings-cup" ? kingsCount === 4 : deck.length === 0;
+  const canAdvanceCard = isCardFlipped && (currentCard?.effect !== "mate" || !!selectedMate);
+  const cardActionLabel = currentCard?.effect === "mini-game"
+    ? "แตะไพ่เพื่อเลือกมินิเกม"
+    : endsRound ? "แตะไพ่เพื่อจบรอบ" : "แตะไพ่เพื่อส่งตาถัดไป";
+  const showTurnHandoff =
+    gameState === "playing" &&
+    discardPile.length > 0 &&
+    deck.length > 0 &&
+    !currentCard &&
+    !isMiniGameOpen;
+  const finishMiniGameLabel = miniGameEndsRound
+    ? "จบมินิเกมและจบรอบ"
+    : "จบมินิเกมและส่งตาถัดไป";
+
   const handleCloseCardModal = (openMiniGame = true) => {
-    if (!currentCard) return;
-    if (currentCard.actionType === "mate" && !selectedMate) return;
+    if (!currentCard || !isCardFlipped) return;
+    if (currentCard.effect === "mate" && !selectedMate) return;
 
     const startsMiniGame =
-      currentCard.rank === "6" && rulePreset === "drinking";
+      currentCard.effect === "mini-game";
 
     // Apply special actions
-    if (currentCard.actionType === "mate" && selectedMate) {
+    if (currentCard.effect === "mate" && selectedMate) {
       const activePlayer = players[activePlayerIndex];
       setActiveMates((currentMates) => {
         const availableMates =
@@ -596,7 +423,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
       });
     }
 
-    if (currentCard.rank === "J" && newCustomJackRule.trim()) {
+    if (currentCard.effect === "rule" && newCustomJackRule.trim()) {
       // Add custom rule
       setActiveJackRules([
         ...activeJackRules,
@@ -612,36 +439,20 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
     setDiscardPile((currentPile) => [drawnCard, ...currentPile]);
     setCurrentCard(null);
 
-    // King's Cup ends at the fourth King; full-deck mode ends when no cards remain.
-    if (gameMode === "kings-cup" && kingsCount === 4) {
-      setIsCardModalOpen(false);
-      setGameState("gameover");
-      return;
-    }
-
-    if (gameMode === "full-deck" && deck.length === 0) {
-      if (startsMiniGame && openMiniGame) {
-        setIsCardModalOpen(false);
-        setMiniGameEndsRound(true);
-        setIsMiniGameOpen(true);
-        return;
-      }
-      setIsCardModalOpen(false);
-      setGameState("gameover");
-      return;
-    }
+    setIsCardModalOpen(false);
 
     if (startsMiniGame && openMiniGame) {
-      setIsCardModalOpen(false);
-      setMiniGameEndsRound(false);
+      setMiniGameEndsRound(endsRound);
       setIsMiniGameOpen(true);
       return;
     }
 
-    // Keep turns in the declared player order while the deck remains randomized.
-    const nextPlayerIndex = (activePlayerIndex + 1) % players.length;
-    setActivePlayerIndex(nextPlayerIndex);
-    handleDrawCard(nextPlayerIndex, deck);
+    if (endsRound) {
+      setGameState("gameover");
+      return;
+    }
+
+    setActivePlayerIndex((activePlayerIndex + 1) % players.length);
   };
 
   const handleFinishMiniGame = () => {
@@ -653,12 +464,11 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
       return;
     }
 
-    const nextPlayerIndex = (activePlayerIndex + 1) % players.length;
-    setActivePlayerIndex(nextPlayerIndex);
-    handleDrawCard(nextPlayerIndex, deck);
+    setActivePlayerIndex((activePlayerIndex + 1) % players.length);
   };
 
   const startCountingGame = () => {
+    setCountingPlayerIndex(activePlayerIndex);
     setCountingNumber(0);
     setCountingLoser("");
     setCountingTargetVisible(false);
@@ -670,11 +480,11 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
     const nextNumber = countingNumber + amount;
     if (nextNumber >= countingTarget) {
       setCountingNumber(nextNumber);
-      setCountingLoser(players[activePlayerIndex]);
+      setCountingLoser(players[countingPlayerIndex]);
       return;
     }
     setCountingNumber(nextNumber);
-    setActivePlayerIndex((activePlayerIndex + 1) % players.length);
+    setCountingPlayerIndex((countingPlayerIndex + 1) % players.length);
   };
 
   const openMiniGame = (miniGame: MiniGame) => {
@@ -698,7 +508,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
   };
 
   useEffect(() => {
-    if (selectedMiniGame !== "math-blitz" || !mathGameStarted || mathGameOver)
+    if (!isMiniGameOpen || selectedMiniGame !== "math-blitz" || !mathGameStarted || mathGameOver)
       return;
     const timer = window.setInterval(() => {
       setMathTimeLeft((current) => {
@@ -711,7 +521,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
       });
     }, 100);
     return () => window.clearInterval(timer);
-  }, [mathGameOver, mathGameStarted, selectedMiniGame]);
+  }, [isMiniGameOpen, mathGameOver, mathGameStarted, selectedMiniGame]);
 
   const startMathGame = () => {
     setMathQuestion(createMathQuestion());
@@ -736,6 +546,12 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
 
   // Reset/Restart Game
   const handleRestart = () => {
+    clearSavedRound();
+    setIsCardModalOpen(false);
+    setIsMiniGameOpen(false);
+    setMiniGameEndsRound(false);
+    setSelectedMiniGame(null);
+    setIsHistoryDrawerOpen(false);
     setGameState("setup");
     setDeck([]);
     setDiscardPile([]);
@@ -778,1389 +594,201 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
     (game) => game.id === selectedMiniGame,
   );
 
+  const isSetup = gameState === "setup";
   return (
-    <Box
-      className={styles.root}
-      data-mode={mode}
-      sx={{ py: 3, maxWidth: 1000, mx: "auto" }}
-    >
-      {/* HEADER SECTION */}
-      <Box
-        sx={{
-          mb: 4,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Box>
-          <Typography
-            variant="h3"
-            className={styles.title}
-            sx={{
-              fontSize: { xs: "2.0rem", md: "2.6rem" },
-              fontWeight: 900,
-              fontFamily: "Outfit, sans-serif",
-              background: "linear-gradient(45deg, #ec4899 30%, #8b5cf6 90%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              mb: 1,
-              display: "flex",
-              alignItems: "center",
-              gap: 1.5,
-              textShadow: "0 0 20px rgba(236, 72, 153, 0.3)",
-            }}
-          >
-            <LocalBarIcon
-              sx={{
-                fontSize: "2.5rem",
-                color: "#ec4899",
-                filter: "drop-shadow(0 0 8px #ec4899)",
-              }}
-            />
-            DRUNK DECK 🍻
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: colors.textSecondary,
-              fontFamily: "Inter, sans-serif",
-            }}
-          >
-            เกมไพ่ King&apos;s Cup สำหรับเล่นเป็นกลุ่ม ปรับกติกาและรูปแบบการเล่นได้
-          </Typography>
-        </Box>
-
-        {gameState === "playing" && (
-          <Space>
-            <Tooltip title="ประวัติการจั่วไพ่">
-              <AntButton
-                type="text"
-                shape="circle"
-                icon={
-                  <HistoryIcon style={{ fontSize: 22, color: colors.text }} />
-                }
-                onClick={() => setIsHistoryDrawerOpen(true)}
-              />
-            </Tooltip>
-            <AntButton
-              type="primary"
-              danger
-              icon={<RefreshIcon />}
-              onClick={handleRestart}
-              style={{ borderRadius: 8 }}
-            >
-              เริ่มใหม่
-            </AntButton>
-          </Space>
-        )}
-      </Box>
-
-      {/* SETUP PHASE SCREEN */}
-      {gameState === "setup" && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 3, md: 5 },
-            backgroundColor: shellBackground,
-            backdropFilter: "blur(12px)",
-            border: `1px solid ${shellBorder}`,
-            borderRadius: 4,
-            boxShadow: isDark
-              ? "0 8px 32px 0 rgba(0, 0, 0, 0.37)"
-              : "0 8px 32px 0 rgba(148, 163, 184, 0.18)",
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          {/* Neon Glow Effects */}
-          <Box
-            sx={{
-              position: "absolute",
-              top: -100,
-              right: -100,
-              width: 300,
-              height: 300,
-              borderRadius: "50%",
-              background:
-                "radial-gradient(circle, rgba(236,72,153,0.15) 0%, rgba(0,0,0,0) 70%)",
-              filter: "blur(40px)",
-              pointerEvents: "none",
-            }}
-          />
-          <Box
-            sx={{
-              position: "absolute",
-              bottom: -100,
-              left: -100,
-              width: 300,
-              height: 300,
-              borderRadius: "50%",
-              background:
-                "radial-gradient(circle, rgba(139,92,246,0.15) 0%, rgba(0,0,0,0) 70%)",
-              filter: "blur(40px)",
-              pointerEvents: "none",
-            }}
-          />
-
-          <Grid container spacing={4}>
-            {/* Game mode selection */}
-            <Grid size={{ xs: 12 }}>
-              <FormControl fullWidth>
-                <InputLabel
-                  id="game-mode-label"
-                  sx={{ color: colors.textSecondary }}
-                >
-                  รูปแบบเกม
-                </InputLabel>
-                <Select
-                  labelId="game-mode-label"
-                  value={gameMode}
-                  label="รูปแบบเกม"
-                  onChange={(e) => setGameMode(e.target.value as GameMode)}
-                  sx={{
-                    color: colors.text,
-                    borderRadius: "8px",
-                    // backgroundColor: "rgba(0,0,0,0.2)",
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: colors.border,
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: colors.primary,
-                    },
-                  }}
-                >
-                  <MenuItem value="kings-cup">
-                    King&apos;s Cup: จบเมื่อเปิดได้ราชาครบ 4 ใบ
-                  </MenuItem>
-                  <MenuItem value="full-deck">
-                    จั่วจนหมดสำรับ: เล่นต่อจนครบ 52 ใบ
-                  </MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-
-            <Grid size={{ xs: 12 }}>
-              <FormControl fullWidth>
-                <InputLabel
-                  id="rule-preset-label"
-                  sx={{ color: colors.textSecondary }}
-                >
-                  ชุดกฎพื้นฐาน
-                </InputLabel>
-                <Select
-                  labelId="rule-preset-label"
-                  value={rulePreset}
-                  label="ชุดกฎพื้นฐาน"
-                  onChange={(e) => {
-                    const preset = e.target.value as RulePreset;
-                    setRulePreset(preset);
-                    setCustomRules(createCustomRules(preset));
-                  }}
-                  sx={{
-                    color: colors.text,
-                    borderRadius: "8px",
-                    // backgroundColor: "rgba(0,0,0,0.2)",
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: colors.border,
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: colors.primary,
-                    },
-                  }}
-                >
-                  <MenuItem value="standard">
-                    กฎมาตรฐาน: มีกิจกรรมและกฎพิเศษครบ
-                  </MenuItem>
-                  <MenuItem value="drinking">
-                    กฎพื้นฐานเน้นดื่ม: มีเฉพาะดื่มและเกมในวง
-                  </MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-
-            <Grid size={{ xs: 12 }}>
-              <FormControl fullWidth>
-                <InputLabel
-                  id="buddy-mode-label"
-                  sx={{ color: colors.textSecondary }}
-                >
-                  รูปแบบบัดดี้
-                </InputLabel>
-                <Select
-                  labelId="buddy-mode-label"
-                  value={buddyMode}
-                  label="รูปแบบบัดดี้"
-                  onChange={(e) => setBuddyMode(e.target.value as BuddyMode)}
-                  sx={{
-                    color: colors.text,
-                    borderRadius: "8px",
-                    // backgroundColor: "rgba(0,0,0,0.2)",
-                    "& .MuiOutlinedInput-notchedOutline": {
-                      borderColor: colors.border,
-                    },
-                    "&:hover .MuiOutlinedInput-notchedOutline": {
-                      borderColor: colors.primary,
-                    },
-                  }}
-                >
-                  <MenuItem value="replace">
-                    เลือกบัดดี้ใหม่ทุกครั้ง (เหมาะกับวงน้อยกว่า 10 คน)
-                  </MenuItem>
-                  <MenuItem value="stack">
-                    แบบเดิม: สะสมบัดดี้หลายคู่ได้
-                  </MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-
-            {/* Player List Registration */}
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Typography
-                variant="h5"
-                sx={{
-                  fontWeight: 700,
-                  fontFamily: "Outfit, sans-serif",
-                  color: colors.text,
-                  mb: 3,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                }}
-              >
-                <GroupAddIcon sx={{ color: colors.primary }} />
-                สมาชิกในวงเหล้า ({players.length} คน)
-              </Typography>
-
-              <Box sx={{ display: "flex", gap: 1, mb: 3 }}>
-                <TextField
-                  fullWidth
-                  variant="outlined"
-                  label="กรอกชื่อเพื่อน..."
-                  value={newPlayerName}
-                  onChange={(e) => setNewPlayerName(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && handleAddPlayer()}
-                  size="small"
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      color: "#fff",
-                      borderRadius: "8px",
-                      "& fieldset": { borderColor: colors.border },
-                      "&:hover fieldset": { borderColor: colors.primary },
-                    },
-                  }}
-                />
-                <MuiButton
-                  variant="contained"
-                  onClick={handleAddPlayer}
-                  startIcon={<AddIcon />}
-                  sx={{
-                    borderRadius: "8px",
-                    px: 3,
-                    background:
-                      "linear-gradient(135deg, #6366f1 0%, #4338ca 100%)",
-                    "&:hover": {
-                      background:
-                        "linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)",
-                    },
-                  }}
-                >
-                  เพิ่ม
-                </MuiButton>
-              </Box>
-
-              {/* Player list scrollbox */}
-              <Box
-                sx={{
-                  maxHeight: 240,
-                  overflowY: "auto",
-                  pr: 1,
-                  "&::-webkit-scrollbar": { width: "4px" },
-                  "&::-webkit-scrollbar-thumb": {
-                    backgroundColor: colors.border,
-                    borderRadius: "4px",
-                  },
-                }}
-              >
-                <List sx={{ py: 0 }}>
+    <Box className={setup.page}>
+      {isSetup && (
+        <main className={setup.lobby}>
+          <header className={setup.hero}>
+            <div>
+              <Link href="/" className={setup.back}>‹ กลับหน้าหลัก</Link>
+              <h1>DRUNK <em>DECK</em></h1>
+              <p>เกมไพ่ปาร์ตี้สำหรับ 2–12 คน</p>
+            </div>
+            <div className={setup.fan} aria-hidden="true">
+              <b>J<span>♣</span></b><b>K<span>♥</span></b><b>A<span>♠</span></b>
+            </div>
+          </header>
+          <Link className={setup.online} href="/drinking-game/online">
+            <PublicIcon />
+            <div><strong>เล่นออนไลน์</strong><small>สร้างห้องหรือเข้าห้อง เล่นบนมือถือคนละเครื่อง</small></div>
+            <ArrowForwardIcon />
+          </Link>
+          <section className={setup.sheet}>
+            <header><h2>เล่นเครื่องเดียว</h2><span aria-hidden="true">♠ <i>♥ ♦</i> ♣</span></header>
+            {savedRound && <button className={setup.resume} onClick={resumeRound}>เล่นรอบที่บันทึกไว้ต่อ →</button>}
+            <div className={setup.columns}>
+              <div>
+                <fieldset className={setup.modes}>
+                  <legend>รูปแบบเกม</legend>
+                  <button aria-pressed={gameMode === "full-deck"} onClick={() => setGameMode("full-deck")}>
+                    <b>♠</b>หมดสำรับ<small>จั่วครบ 52 ใบ</small>
+                  </button>
+                  <button aria-pressed={gameMode === "kings-cup"} onClick={() => setGameMode("kings-cup")}>
+                    <b>♛</b>King’s Cup<small>จบที่ K ใบที่ 4</small>
+                  </button>
+                </fieldset>
+                <div className={setup.rules}>
+                  <label>ชุดกฎพื้นฐาน
+                    <select value={rulePreset} onChange={event => {
+                      const preset = event.target.value as RulePreset;
+                      setRulePreset(preset);
+                      setCustomRules(createCustomRules(preset));
+                    }}>
+                      <option value="standard">มาตรฐาน</option>
+                      <option value="drinking">เน้นดื่ม</option>
+                    </select>
+                  </label>
+                  <label>รูปแบบบัดดี้
+                    <select value={buddyMode} onChange={event => setBuddyMode(event.target.value as BuddyMode)}>
+                      <option value="replace">เลือกใหม่ทุกครั้ง</option>
+                      <option value="stack">สะสมหลายคู่</option>
+                    </select>
+                  </label>
+                </div>
+                <button className={setup.custom} onClick={() => setIsRulesCustomizerOpen(true)}>
+                  <GavelIcon fontSize="small" /> ปรับกติกาแต่ละใบ
+                </button>
+              </div>
+              <div>
+                <div className={setup.group}>
+                  <GroupAddIcon /> ผู้เล่น
+                  <select aria-label="จำนวนผู้เล่น" value={players.length} onChange={event => resizePlayers(Number(event.target.value))}>
+                    {Array.from({ length: Math.max(11, players.length - 1) }, (_, i) =>
+                      <option key={i} value={i + 2}>{i + 2} คน</option>)}
+                  </select>
+                </div>
+                <div className={setup.names}>
                   {players.map((name, index) => (
-                    <ListItem
-                      key={index}
-                      sx={{
-                        mb: 1,
-                        borderRadius: "8px",
-                        backgroundColor: "rgba(255,255,255,0.03)",
-                        border: `1px solid rgba(255,255,255,0.05)`,
-                        "&:hover": {
-                          backgroundColor: "rgba(255,255,255,0.06)",
-                        },
-                      }}
-                    >
-                      <ListItemText>
-                        <Typography
-                          sx={{
-                            fontFamily: "Inter, sans-serif",
-                            fontWeight: 600,
-                            color: colors.text,
-                          }}
-                        >
-                          {name}
-                        </Typography>
-                      </ListItemText>
-                      <ListItemSecondaryAction>
-                        <IconButton
-                          edge="end"
-                          aria-label="delete"
-                          onClick={() => handleRemovePlayer(index)}
-                          size="small"
-                          sx={{ color: colors.error }}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </ListItemSecondaryAction>
-                    </ListItem>
+                    <label key={index}>
+                      <span>{index + 1}</span>
+                      <input aria-label={`ชื่อผู้เล่นคนที่ ${index + 1}`} value={name}
+                        onFocus={event => event.target.select()}
+                        onChange={event => {
+                          setPlayers(players.map((player, position) => position === index ? event.target.value : player));
+                          setPlayerError("");
+                        }} />
+                    </label>
                   ))}
-                </List>
-              </Box>
-
-              <Box sx={{ mt: 3, display: "flex", gap: 2 }}>
-                <MuiButton
-                  variant="outlined"
-                  onClick={handleAutoFill}
-                  startIcon={<AutoAwesomeIcon />}
-                  sx={{
-                    borderRadius: "8px",
-                    flexGrow: 1,
-                    color: colors.textSecondary,
-                    borderColor: colors.border,
-                  }}
-                >
-                  สุ่มชื่อผู้เล่นด่วน
-                </MuiButton>
-              </Box>
-            </Grid>
-
-            {/* Custom Rules Config Preview */}
-            <Grid
-              size={{ xs: 12, md: 6 }}
-              sx={{ display: "flex", flexDirection: "column" }}
-            >
-              <Typography
-                variant="h5"
-                sx={{
-                  fontWeight: 700,
-                  fontFamily: "Outfit, sans-serif",
-                  color: colors.text,
-                  mb: 3,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                }}
-              >
-                <GavelIcon sx={{ color: "#ec4899" }} />
-                สำรับกฎการ์ด
-              </Typography>
-
-              <Typography
-                variant="body2"
-                sx={{ color: colors.textSecondary, mb: 3, lineHeight: 1.6 }}
-              >
-                คุณสามารถปรับแต่งกติกาของการ์ดแต่ละใบได้ เช่น เปลี่ยนการ์ด A จาก
-                &quot;ขวาขยับดริ๊งก์&quot;
-                เป็นอย่างอื่นตามที่กลุ่มเพื่อนคุณตกลงกันได้ทันที
-              </Typography>
-
-              {/* Card customizer preview box */}
-              <Box
-                sx={{
-                  p: 2.5,
-                  borderRadius: "12px",
-                  backgroundColor: "rgba(236, 72, 153, 0.05)",
-                  border: "1px dashed rgba(236, 72, 153, 0.25)",
-                  mb: 4,
-                  flexGrow: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  textAlign: "center",
-                }}
-              >
-                <Typography
-                  variant="h6"
-                  sx={{
-                    fontWeight: 700,
-                    color: "#ec4899",
-                    mb: 1,
-                    fontFamily: "Outfit, sans-serif",
-                  }}
-                >
-                  แก้ไขกฎดริ๊งก์ปาร์ตี้ของคุณเอง
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{ color: colors.textSecondary, mb: 2, maxWidth: 300 }}
-                >
-                  ปรับแต่งบทลงโทษ ความแรง หรือกติกาเพี้ยนๆ
-                  ก่อนที่จะเริ่มสับกองไพ่
-                </Typography>
-                <AntButton
-                  type="primary"
-                  onClick={() => setIsRulesCustomizerOpen(true)}
-                  style={{
-                    backgroundColor: "#ec4899",
-                    borderColor: "#ec4899",
-                    borderRadius: 8,
-                    fontWeight: 600,
-                  }}
-                >
-                  ตั้งค่ากฎในสำรับการ์ด
-                </AntButton>
-              </Box>
-
-              {/* Start game button */}
-              <MuiButton
-                variant="contained"
-                size="large"
-                fullWidth
-                onClick={initializeGame}
-                startIcon={<PlayArrowIcon />}
-                disabled={players.length < 2}
-                sx={{
-                  py: 1.8,
-                  fontSize: "1.1rem",
-                  fontWeight: 800,
-                  borderRadius: "12px",
-                  boxShadow: "0 4px 20px rgba(139, 92, 246, 0.4)",
-                  background:
-                    "linear-gradient(45deg, #ec4899 30%, #8b5cf6 90%)",
-                  "&:hover": {
-                    background:
-                      "linear-gradient(45deg, #db2777 30%, #7c3aed 90%)",
-                  },
-                  "&.Mui-disabled": {
-                    backgroundColor: "rgba(255,255,255,0.05)",
-                    color: "rgba(255,255,255,0.3)",
-                  },
-                }}
-              >
-                เข้าสู่วงเหล้า สับไพ่!
-              </MuiButton>
-            </Grid>
-          </Grid>
-        </Paper>
+                </div>
+                {playerError && <p role="alert">{playerError}</p>}
+              </div>
+            </div>
+            <button className={setup.start} onClick={initializeGame} disabled={players.length < 2}>
+              <PlayArrowIcon />{savedRound ? "เริ่มรอบใหม่แทนรอบที่บันทึกไว้" : "เริ่มเกมและสับไพ่"}
+            </button>
+          </section>
+        </main>
       )}
 
-      {/* GAME BOARD SCREEN */}
-      {gameState === "playing" && (
-        <Grid container spacing={4}>
-          {/* Control board & active stats */}
-          <Grid size={{ xs: 12 }} sx={{ order: { xs: 1, md: 2 } }}>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: 3,
-                alignItems: "stretch",
-                "& > *": {
-                  flex: "1 1 220px",
-                  minWidth: { xs: "100%", sm: 220 },
-                },
-              }}
-            >
-              {/* Active Player Card */}
-              <AntCard
-                styles={{
-                  body: {
-                    padding: 20,
-                    background:
-                      "linear-gradient(135deg, rgba(236,72,153,0.1) 0%, rgba(139,92,246,0.1) 100%)",
-                    border: "1px solid rgba(236, 72, 153, 0.2)",
-                  },
-                }}
-                style={{ borderRadius: 12, overflow: "hidden" }}
-              >
-                <Typography
-                  variant="overline"
-                  sx={{
-                    color: "#ec4899",
-                    fontWeight: 800,
-                    letterSpacing: "2px",
-                    display: "block",
-                    mb: 0.5,
-                  }}
-                >
-                  เทิร์นของ
-                </Typography>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontWeight: 900,
-                    color: colors.text,
-                    mb: 1.5,
-                    textShadow: "0 0 10px rgba(255,255,255,0.2)",
-                  }}
-                >
-                  👉 คุณ {players[activePlayerIndex]}
-                </Typography>
-
-                {getActiveMatesText() && (
-                  <Tag
-                    color="purple"
-                    style={{
-                      padding: "6px 12px",
-                      fontSize: "0.85rem",
-                      fontWeight: 600,
-                      width: "100%",
-                      whiteSpace: "normal",
-                      height: "auto",
-                      marginBottom: 12,
-                    }}
-                  >
-                    <LinkIcon style={{ marginRight: 6 }} />
-                    {getActiveMatesText()}
-                  </Tag>
-                )}
-
-                {questionMaster && (
-                  <Tag
-                    color="pink"
-                    style={{
-                      padding: "4px 10px",
-                      fontSize: "0.75rem",
-                      fontWeight: 600,
-                    }}
-                  >
-                    👑 Question Master ตอนนี้: คุณ {questionMaster}
-                  </Tag>
-                )}
-              </AntCard>
-
-              {/* Angel 8 dashboard */}
-              <Paper
-                sx={{
-                  p: 2.5,
-                  backgroundColor: "rgba(250, 204, 21, 0.06)",
-                  border: "1px solid rgba(250, 204, 21, 0.24)",
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontWeight: 700,
-                    mb: 1.5,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                  }}
-                >
-                  👼 การ์ดนางฟ้า 8
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: colors.textSecondary,
-                    display: "block",
-                    mb: 1.5,
-                  }}
-                >
-                  ใช้เพื่อรอดจากการดื่ม 1 ครั้ง หรือขอพักเข้าห้องน้ำ
-                </Typography>
-                {Object.entries(angelCards).length === 0 ? (
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: colors.textSecondary,
-                      textAlign: "center",
-                      py: 1,
-                    }}
-                  >
-                    ยังไม่มีใครถือการ์ดนางฟ้า
-                  </Typography>
-                ) : (
-                  <Box
-                    sx={{ display: "flex", flexDirection: "column", gap: 1 }}
-                  >
-                    {Object.entries(angelCards).map(([playerName, count]) => (
-                      <Box
-                        key={playerName}
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 1,
-                          p: 1,
-                          borderRadius: "8px",
-                          backgroundColor: "rgba(255,255,255,0.04)",
-                        }}
-                      >
-                        <Typography
-                          variant="body2"
-                          sx={{ color: colors.text, fontWeight: 700 }}
-                        >
-                          {playerName}{" "}
-                          <span style={{ color: "#facc15" }}>× {count}</span>
-                        </Typography>
-                        <MuiButton
-                          size="small"
-                          variant="contained"
-                          onClick={() => handleUseAngelCard(playerName)}
-                          sx={{
-                            minWidth: 82,
-                            borderRadius: "6px",
-                            backgroundColor: "#eab308",
-                            color: "#1c1917",
-                            fontWeight: 800,
-                            "&:hover": { backgroundColor: "#ca8a04" },
-                          }}
-                        >
-                          ใช้ 8
-                        </MuiButton>
-                      </Box>
-                    ))}
-                  </Box>
-                )}
-              </Paper>
-
-              {/* King status dashboard */}
-              <Paper
-                sx={{
-                  p: 2.5,
-                  backgroundColor: "rgba(245, 158, 11, 0.06)",
-                  border: "1px solid rgba(245, 158, 11, 0.24)",
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontWeight: 700,
-                    mb: 1.5,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                  }}
-                >
-                  👑 สถานะไพ่ K ({kingsCount}/4)
-                </Typography>
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                  {players
-                    .map((playerName) => ({
-                      playerName,
-                      playerKings: getKingsForPlayer(playerName),
-                    }))
-                    .filter(({ playerKings }) => playerKings.length > 0)
-                    .map(({ playerName, playerKings }) => (
-                      <Box
-                        key={playerName}
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 1,
-                          p: 1,
-                          borderRadius: "8px",
-                          backgroundColor: "rgba(255,255,255,0.04)",
-                        }}
-                      >
-                        <Typography
-                          variant="body2"
-                          sx={{ color: colors.text, fontWeight: 700 }}
-                        >
-                          {playerName}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "#f59e0b",
-                            fontWeight: 800,
-                          }}
-                        >
-                          {`${playerKings.length} ใบ: ${playerKings.map((card) => `${card.rank}${SUIT_SYMBOLS[card.suit]}`).join(", ")}`}
-                        </Typography>
-                      </Box>
-                    ))}
-                  {kingsCount === 0 && (
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: colors.textSecondary,
-                        textAlign: "center",
-                        py: 1,
-                      }}
-                    >
-                      ยังไม่มีผู้เล่นได้ K
-                    </Typography>
-                  )}
-                </Box>
-              </Paper>
-
-              {/* King's Cup Level Meter */}
-              <Paper
-                sx={{
-                  p: 2.5,
-                  backgroundColor: "rgba(245, 158, 11, 0.06)",
-                  borderColor: "rgba(255,255,255,0.06)",
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    mb: 1.5,
-                  }}
-                >
-                  <Typography
-                    variant="subtitle2"
-                    sx={{
-                      fontFamily: "Outfit, sans-serif",
-                      fontWeight: 700,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 1,
-                    }}
-                  >
-                    🏆 แก้วพระราชา (King&apos;s Cup)
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "#ec4899",
-                      fontWeight: 800,
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    {kingsCount} / 4 ใบ
-                  </Typography>
-                </Box>
-                <Progress
-                  percent={kingsCount * 25}
-                  status="active"
-                  strokeColor={{
-                    "0%": "#8b5cf6",
-                    "100%": "#ec4899",
-                  }}
-                  showInfo={false}
-                  trailColor="rgba(255,255,255,0.05)"
-                  style={{ marginBottom: 16 }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: colors.textSecondary,
-                    display: "block",
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {kingsCount === 0 &&
-                    "ยังไม่เจอราชา รีบทำคะแนนและเติมเครื่องดื่มลงแก้วกลางกันเลย!"}
-                  {kingsCount === 1 &&
-                    "ราชาปรากฏตัวแล้ว 1 ใบ! เทแก้วกลางลงไป 1/3 แก้ว"}
-                  {kingsCount === 2 &&
-                    "ราชาออก 2 ใบแล้ว! วงเริ่มขลัง เครื่องดื่มเริ่มเพิ่มขึ้น"}
-                  {kingsCount === 3 &&
-                    "ใบที่ 3 แล้ว! คิงใบถัดไปเตรียมล้างคอรอดริ๊งก์แก้วกลางทั้งหมดเลย!"}
-                  {kingsCount === 4 &&
-                    "คิงใบที่ 4 ครบ! สิ้นสุดเกมการจั่วดริ๊งก์ใหญ่"}
-                </Typography>
-              </Paper>
-
-              {/* Special Status Panel */}
-              <Paper
-                sx={{
-                  p: 2.5,
-                  backgroundColor: "rgba(245, 158, 11, 0.06)",
-                  borderColor: "rgba(255,255,255,0.06)",
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontWeight: 700,
-                    mb: 2,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                  }}
-                >
-                  ✨ สถานะพิเศษในวงตอนนี้
-                </Typography>
-
-                {/* Q - Question Master Status */}
-                <Box
-                  sx={{
-                    mb: 2,
-                    p: 1.5,
-                    borderRadius: "8px",
-                    backgroundColor: "rgba(236, 72, 153, 0.05)",
-                    border: "1px solid rgba(236, 72, 153, 0.15)",
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "#ec4899",
-                      fontWeight: 800,
-                      display: "block",
-                      mb: 0.5,
-                    }}
-                  >
-                    👑 Question Master (ห้ามตอบคำถามคนนี้!)
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{ color: colors.text, fontWeight: 700 }}
-                  >
-                    {questionMaster
-                      ? `คุณ ${questionMaster}`
-                      : "ยังไม่มีใครครอบครอง"}
-                  </Typography>
-                </Box>
-
-                {/* 5 - Buddy Mates Status */}
-                <Box
-                  sx={{
-                    p: 1.5,
-                    borderRadius: "8px",
-                    backgroundColor: "rgba(168, 85, 247, 0.05)",
-                    border: "1px solid rgba(168, 85, 247, 0.15)",
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "#a855f7",
-                      fontWeight: 800,
-                      display: "block",
-                      mb: 0.5,
-                    }}
-                  >
-                    🔗 บัดดี้คู่หู (ดื่มคู่กัน)
-                  </Typography>
-                  {activeMates.length === 0 ? (
-                    <Typography
-                      variant="body2"
-                      sx={{ color: colors.textSecondary, fontSize: "0.85rem" }}
-                    >
-                      ยังไม่มีคู่บัดดี้ในขณะนี้
-                    </Typography>
-                  ) : (
-                    <Box
-                      sx={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 0.75,
-                      }}
-                    >
-                      {activeMates.map((mate, idx) => (
-                        <Typography
-                          key={idx}
-                          variant="body2"
-                          sx={{
-                            color: colors.text,
-                            fontWeight: 600,
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 0.75,
-                            fontSize: "0.85rem",
-                          }}
-                        >
-                          <span>คุณ {mate.p1}</span>
-                          <span style={{ color: "#a855f7" }}>🔗</span>
-                          <span>คุณ {mate.p2}</span>
-                        </Typography>
-                      ))}
-                    </Box>
-                  )}
-                </Box>
-              </Paper>
-
-              {/* Active Rules List */}
-              <Paper
-                sx={{
-                  p: 2.5,
-                  backgroundColor: "rgba(245, 158, 11, 0.06)",
-                  borderColor: "rgba(255,255,255,0.06)",
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontWeight: 700,
-                    mb: 1.5,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                  }}
-                >
-                  ⚖️ กฎเหล็กที่ใช้งานอยู่ ({activeJackRules.length})
-                </Typography>
-
-                {activeJackRules.length === 0 ? (
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: colors.textSecondary,
-                      display: "block",
-                      textAlign: "center",
-                      py: 2,
-                    }}
-                  >
-                    ยังไม่มีการตั้งกฎใหม่ในรอบนี้ (สะสมไพ่ Jack เพื่อตั้งกฎ)
-                  </Typography>
-                ) : (
-                  <Box
-                    sx={{
-                      maxHeight: 150,
-                      overflowY: "auto",
-                      "&::-webkit-scrollbar": { width: "4px" },
-                    }}
-                  >
-                    <List dense sx={{ py: 0 }}>
-                      {activeJackRules.map((rule, idx) => (
-                        <ListItem
-                          key={idx}
-                          sx={{
-                            p: 0.5,
-                            borderBottom: "1px solid rgba(255,255,255,0.02)",
-                          }}
-                        >
-                          <ListItemText>
-                            <Typography
-                              sx={{
-                                fontFamily: "Inter, sans-serif",
-                                fontSize: "0.8rem",
-                                color: "#84cc16",
-                                fontWeight: 500,
-                              }}
-                            >
-                              {rule}
-                            </Typography>
-                          </ListItemText>
-                        </ListItem>
-                      ))}
-                    </List>
-                  </Box>
-                )}
-              </Paper>
-            </Box>
-          </Grid>
-
-          {/* Card drawing board */}
-          <Grid size={{ xs: 12 }} sx={{ order: { xs: 0, md: 1 } }}>
-            <Paper
-              elevation={0}
-              sx={{
-                p: { xs: 3, md: 6 },
-                backgroundColor: isDark
-                  ? "rgba(17, 24, 39, 0.4)"
-                  : "rgba(255,255,255,0.72)",
-                backdropFilter: "blur(10px)",
-                border: `1px solid ${shellBorder}`,
-                borderRadius: 4,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: 450,
-                position: "relative",
-                mx: "auto",
-              }}
-            >
-              {/* Deck representation stack */}
-              <Box
-                sx={{
-                  mb: 6,
-                  position: "relative",
-                  width: 200,
-                  height: 280,
-                  cursor: "pointer",
-                }}
-                onClick={() => handleDrawCard()}
-              >
-                {/* Visual stacked cards effect */}
-                {[...Array(Math.min(5, Math.ceil(deck.length / 5)))].map(
-                  (_, idx) => (
-                    <Box
-                      key={idx}
-                      sx={{
-                        position: "absolute",
-                        top: -idx * 4,
-                        left: idx * 2,
-                        width: "100%",
-                        height: "100%",
-                        backgroundColor: colors.paper,
-                        borderRadius: "16px",
-                        border: `1px solid ${colors.border}`,
-                        boxShadow: `${idx * 2}px ${idx * 3}px 10px rgba(0,0,0,0.4)`,
-                        zIndex: 10 - idx,
-                        pointerEvents: "none",
-                      }}
-                    />
-                  ),
-                )}
-
-                {/* Top card deck back face */}
-                <Box
-                  className={styles.drawCardFace}
-                  sx={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    zIndex: 12,
-                    transition: "all 0.2s ease-in-out",
-                    "&:hover": {
-                      transform: "translateY(-8px) scale(1.02)",
-                    },
-                  }}
-                >
-                  <LocalBarIcon
-                    sx={{
-                      fontSize: "3rem",
-                      color: "#ec4899",
-                      mb: 2,
-                      filter: "drop-shadow(0 0 10px rgba(236, 72, 153, 0.6))",
-                    }}
-                  />
-                  <Typography
-                    variant="h6"
-                    sx={{
-                      fontFamily: "Outfit, sans-serif",
-                      fontWeight: 900,
-                      color: colors.text,
-                      tracking: "1px",
-                      textShadow: "0 0 5px rgba(255,255,255,0.5)",
-                    }}
-                  >
-                    TAP TO DRAW
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{ color: colors.textSecondary, mt: 1, fontWeight: 600 }}
-                  >
-                    {deck.length} ใบที่เหลืออยู่
-                  </Typography>
-                </Box>
-              </Box>
-
-              <Typography
-                variant="h6"
-                sx={{
-                  fontFamily: "Inter, sans-serif",
-                  fontWeight: 500,
-                  color: colors.textSecondary,
-                }}
-              >
-                ผู้เล่นถัดไปจั่วการ์ด:{" "}
-                <strong style={{ color: "#ec4899" }}>
-                  {players[activePlayerIndex]}
-                </strong>
-              </Typography>
-
-              <Box sx={{ mt: 3, display: "flex", gap: 2 }}>
-                <AntButton
-                  type="default"
-                  icon={<HistoryIcon />}
-                  onClick={() => setIsHistoryDrawerOpen(true)}
-                  style={{
-                    backgroundColor: "rgba(255,255,255,0.03)",
-                    color: colors.textSecondary,
-                    borderColor: colors.border,
-                    borderRadius: 8,
-                  }}
-                >
-                  ดูประวัติ ({discardPile.length} ใบ)
-                </AntButton>
-              </Box>
-            </Paper>
-          </Grid>
-        </Grid>
-      )}
-
-      {/* GAME OVER STATE VIEW */}
-      {gameState === "gameover" && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 4, md: 6 },
-            backgroundColor: isDark
-              ? "rgba(17, 24, 39, 0.8)"
-              : "rgba(255,255,255,0.85)",
-            border: "2px solid #ef4444",
-            boxShadow: "0 0 30px rgba(239, 68, 68, 0.3)",
-            borderRadius: 4,
-            textAlign: "center",
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          <Box
-            sx={{
-              position: "absolute",
-              top: -50,
-              left: -50,
-              width: 250,
-              height: 250,
-              borderRadius: "50%",
-              background:
-                "radial-gradient(circle, rgba(239,68,68,0.15) 0%, rgba(0,0,0,0) 70%)",
-              filter: "blur(30px)",
-            }}
-          />
-
-          <LocalBarIcon
-            sx={{
-              fontSize: "5rem",
-              color: "#ef4444",
-              mb: 2,
-              filter: "drop-shadow(0 0 15px rgba(239,68,68,0.5))",
-            }}
-          />
-
-          <Typography
-            variant="h3"
-            sx={{
-              fontFamily: "Outfit, sans-serif",
-              fontWeight: 900,
-              color: "#ef4444",
-              mb: 2,
-              textShadow: "0 0 8px rgba(239,68,68,0.3)",
-            }}
-          >
-            สิ้นสุดความท้าทาย! 🍻
-          </Typography>
-
-          {/* Round card summary grouped by drawer */}
-          <Paper
-            sx={{
-              p: 2.5,
-              mb: 4,
-              textAlign: "left",
-              backgroundColor: "rgba(255,255,255,0.04)",
-              border: `1px solid ${colors.border}`,
-            }}
-          >
-            <Typography
-              variant="h6"
-              sx={{ color: colors.text, fontWeight: 800, mb: 2 }}
-            >
-              สรุปไพ่ของแต่ละคน
-            </Typography>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-              {players.map((playerName) => {
-                const playerCards = getCardsForPlayer(playerName);
-                return (
-                  <Box
-                    key={playerName}
-                    sx={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 1.5,
-                      flexWrap: "wrap",
-                      p: 1.25,
-                      borderRadius: "8px",
-                      backgroundColor: "rgba(0,0,0,0.16)",
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        minWidth: 110,
-                        color: colors.text,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {playerName} ({playerCards.length})
-                    </Typography>
-                    {playerCards.length === 0 ? (
-                      <Typography
-                        variant="body2"
-                        sx={{ color: colors.textSecondary }}
-                      >
-                        ยังไม่ได้จั่วไพ่
-                      </Typography>
-                    ) : (
-                      <Box
-                        sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}
-                      >
-                        {playerCards.map((card) => (
-                          <Box
-                            key={card.id}
-                            sx={{
-                              px: 1,
-                              py: 0.5,
-                              borderRadius: "6px",
-                              border: `1px solid ${SUIT_COLORS[card.suit]}80`,
-                              color: SUIT_COLORS[card.suit],
-                              fontSize: "0.8rem",
-                              fontWeight: 800,
-                            }}
-                          >
-                            {card.rank} {SUIT_SYMBOLS[card.suit]}
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </Box>
-                );
-              })}
-            </Box>
-          </Paper>
-
-          {gameMode === "kings-cup" && kingsCount === 4 && fourthKingLoser && (
-            <Box
-              sx={{
-                my: 4,
-                p: 3,
-                backgroundColor: "rgba(239, 68, 68, 0.08)",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
-                borderRadius: "12px",
-                display: "inline-block",
-                maxWidth: 600,
-              }}
-            >
-              <Typography
-                variant="h5"
-                sx={{
-                  fontWeight: 800,
-                  color: colors.text,
-                  mb: 1,
-                  fontFamily: "Outfit, sans-serif",
-                }}
-              >
-                👑 ราชาครบ 4 ใบแล้ว!
-              </Typography>
-              <Typography
-                variant="h4"
-                sx={{
-                  fontWeight: 900,
-                  color: "#f59e0b",
-                  my: 2,
-                  fontFamily: "Outfit, sans-serif",
-                }}
-              >
-                คุณ {fourthKingLoser} คือผู้ล้างแค้นดริ๊งก์แก้วกลาง! 🍺
-              </Typography>
-              <Typography variant="body2" sx={{ color: colors.textSecondary }}>
-                จัดการยกล้อหรือกระดกหมดแก้วกลางโต๊ะ (King&apos;s Cup)
-                เคลียร์ด่านเพื่อจบเกียรติยศสูงสุดรอบนี้!
-              </Typography>
-            </Box>
+      {!isSetup && (
+        <main className={styles.board}>
+          <header className={styles.bar}>
+            <strong>♠ DRUNK DECK</strong>
+            <button onClick={() => setIsHistoryDrawerOpen(true)}><HistoryIcon /> ประวัติ ({discardPile.length})</button>
+            {gameState === "playing" && <button onClick={handleRestart}><RefreshIcon /> เริ่มใหม่</button>}
+          </header>
+          {gameState === "playing" ? (
+            <>
+              <div className={styles.score}>
+                <span>{gameMode === "kings-cup" ? "King’s Cup" : "หมดสำรับ"}</span>
+                <span>เหลือ <b>{deck.length}</b> ใบ</span>
+                <span>♛ K <b>{kingsCount}/4</b></span>
+              </div>
+              <section className={styles.felt}>
+                <span>ถึงตาของ</span>
+                <h1>{players[activePlayerIndex]}</h1>
+                {getActiveMatesText() && <small>{getActiveMatesText()}</small>}
+                <button className={styles.deckCard} disabled={isMiniGameOpen} onClick={handleDrawCard}>
+                  <LocalBarIcon className={styles.cardBackIcon} />
+                  <strong>DRUNK DECK</strong>
+                  <span>{currentCard ? "ดูไพ่ที่ค้างอยู่" : "แตะเพื่อจั่วไพ่"}</span>
+                </button>
+                <div className={styles.queue} aria-label="ลำดับผู้เล่น">
+                  {players.map((name, i) => (
+                    <span key={name} aria-current={i === activePlayerIndex}>
+                      <b>{i + 1}</b>{name}
+                    </span>
+                  ))}
+                </div>
+              </section>
+              <section className={styles.status}>
+                {Object.entries(angelCards).map(([name, count]) => (
+                  <div key={name}>
+                    <b>{name} · นางฟ้า × {count}</b>
+                    <button onClick={() => handleUseAngelCard(name)}>ใช้การ์ดนางฟ้า</button>
+                    <small>ข้ามการดื่ม 1 ครั้ง หรือพักเข้าห้องน้ำ</small>
+                  </div>
+                ))}
+                {questionMaster && <p>Question Master · {questionMaster}</p>}
+                {activeMates.map((pair, i) => <p key={i}>บัดดี้ · {pair.p1} ↔ {pair.p2}</p>)}
+                {activeJackRules.map((rule, i) => <p key={i}>กฎข้อ {i + 1} · {rule}</p>)}
+                {players.map(name => {
+                  const cards = getKingsForPlayer(name);
+                  return cards.length > 0 && <p key={name}>♛ {name} · {cards.map(card => "K" + SUIT_SYMBOLS[card.suit]).join(" ")}</p>;
+                })}
+              </section>
+            </>
+          ) : (
+            <section className={styles.summary}>
+              <span aria-hidden="true">♛</span>
+              <h1>สรุปผลรอบนี้</h1>
+              <p>{gameMode === "kings-cup" ? "King’s Cup · ครบ 4 ราชา" : "จั่วครบทั้งสำรับแล้ว"}</p>
+              {gameMode === "kings-cup" && fourthKingLoser && (
+                <strong>{fourthKingLoser} จั่ว K ใบสุดท้าย · รับแก้วกลาง</strong>
+              )}
+              <div className={styles.score}>
+                <span>จั่ว <b>{discardPile.length}</b> ใบ</span>
+                <span>บัดดี้ <b>{activeMates.length}</b> คู่</span>
+                <span>กฎ <b>{activeJackRules.length}</b> ข้อ</span>
+              </div>
+              <div className={setup.sheet}>
+                <header><h2>ไพ่ของแต่ละคน</h2><span aria-hidden="true">♠ <i>♥ ♦</i> ♣</span></header>
+                {players.map(name => {
+                  const cards = getCardsForPlayer(name);
+                  return (
+                    <div className={styles.result} key={name}>
+                      <strong>{name} · {cards.length} ใบ</strong>
+                      <div>{cards.map(card => (
+                        <span key={card.id} data-suit={card.suit}>{card.rank}{SUIT_SYMBOLS[card.suit]}</span>
+                      ))}</div>
+                    </div>
+                  );
+                })}
+                <button className={setup.start} onClick={handleRestart}><RefreshIcon /> เริ่มวงใหม่</button>
+                <button className={setup.custom} onClick={() => setIsHistoryDrawerOpen(true)}><HistoryIcon /> ดูสรุปไพ่ทั้งหมด</button>
+              </div>
+            </section>
           )}
-
-          <Typography
-            variant="h6"
-            sx={{ color: colors.text, mb: 4, fontFamily: "Inter, sans-serif" }}
-          >
-            {gameMode === "full-deck"
-              ? "จั่วครบทั้งสำรับแล้ว! ปาร์ตี้รอบนี้จบลงอย่างสมบูรณ์"
-              : `สถิติรอบนี้: จั่วไพ่ไปทั้งหมด ${discardPile.length} ใบ`}
-          </Typography>
-
-          <Grid container spacing={3} sx={{ mb: 4, justifyContent: "center" }}>
-            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-              <Paper
-                sx={{
-                  p: 2,
-                  // backgroundColor: "rgba(0,0,0,0.2)",
-                  borderColor: colors.border,
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{ color: colors.textSecondary, mb: 1 }}
-                >
-                  จำนวนกฎเหล็กที่ถูกตั้งขึ้น
-                </Typography>
-                <Typography
-                  variant="h4"
-                  sx={{ fontWeight: 800, color: "#84cc16" }}
-                >
-                  {activeJackRules.length} ข้อ
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-              <Paper
-                sx={{
-                  p: 2,
-                  // backgroundColor: "rgba(0,0,0,0.2)",
-                  borderColor: colors.border,
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{ color: colors.textSecondary, mb: 1 }}
-                >
-                  คู่บัดดี้ที่สุมหัวผูกดวง
-                </Typography>
-                <Typography
-                  variant="h4"
-                  sx={{ fontWeight: 800, color: "#a855f7" }}
-                >
-                  {activeMates.length} คู่
-                </Typography>
-              </Paper>
-            </Grid>
-          </Grid>
-
-          <Space size="large">
-            <AntButton
-              type="primary"
-              danger
-              size="large"
-              icon={<RefreshIcon />}
-              onClick={handleRestart}
-              style={{
-                borderRadius: 8,
-                height: 48,
-                padding: "0 24px",
-                fontWeight: 700,
-                fontSize: "1rem",
-              }}
-            >
-              เริ่มวงใหม่ (กลับไปจัดคน)
-            </AntButton>
-
-            <AntButton
-              type="default"
-              size="large"
-              icon={<HistoryIcon />}
-              onClick={() => setIsHistoryDrawerOpen(true)}
-              style={{
-                borderRadius: 8,
-                height: 48,
-                padding: "0 24px",
-                fontWeight: 700,
-                fontSize: "1rem",
-                backgroundColor: "rgba(255,255,255,0.05)",
-                color: colors.text,
-                borderColor: colors.border,
-              }}
-            >
-              ดูสรุปไพ่ทั้งหมด
-            </AntButton>
-          </Space>
-        </Paper>
+        </main>
       )}
+
+      <Dialog
+        className={styles.cardDialog}
+        open={showTurnHandoff}
+        aria-labelledby="drunk-deck-next-player"
+        maxWidth={false}
+        slotProps={{ paper: { className: styles.turnHandoffPaper } }}
+      >
+        <button
+          type="button"
+          className={`${styles.cardFace} ${styles.cardBack} ${styles.turnHandoffCard}`}
+          aria-label="จั่วไพ่"
+          onClick={handleDrawCard}
+        >
+          <LocalBarIcon className={styles.cardBackIcon} />
+          <span id="drunk-deck-next-player" className={styles.turnHandoffTitle}>
+            <span>ถึงตาของ</span>{" "}
+            <strong>{players[activePlayerIndex]}</strong>
+          </span>
+        </button>
+      </Dialog>
 
       {/* 3D CARD DISPLAY DIALOG MODAL */}
       <Dialog
         className={styles.cardDialog}
-        data-mode={mode}
         open={isCardModalOpen}
+        aria-label="ไพ่ที่จั่ว"
         onClose={handleDismissCardModal}
         maxWidth="xs"
         fullWidth
@@ -2208,365 +836,124 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                 transform: isCardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
               }}
             >
-              {/* CARD BACK SIDE */}
               <Box
-                className={`${styles.cardFace} ${styles.cardBack}`}
-                sx={{
-                  position: "absolute",
-                  boxSizing: "border-box",
-                  backfaceVisibility: "hidden",
-                  background:
-                    "linear-gradient(135deg, #3b0764 0%, #1e1b4b 50%, #030712 100%)",
-                  borderRadius: "20px",
-                  border: "3px solid rgba(236,72,153,0.6)",
-                  boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  zIndex: 2,
-                }}
+                className={`${styles.cardFace} ${styles.cardBack} ${styles.revealCardBack}`}
+                aria-hidden={isCardFlipped}
               >
-                <LocalBarIcon
-                  sx={{
-                    fontSize: "4.5rem",
-                    color: "#ec4899",
-                    mb: 2,
-                    filter: "drop-shadow(0 0 10px #ec4899)",
-                  }}
-                />
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontWeight: 900,
-                    color: colors.text,
-                    tracking: "1.5px",
-                  }}
-                >
+                <LocalBarIcon className={styles.cardBackIcon} />
+                <Typography variant="h5" sx={{ fontFamily: "Outfit, sans-serif", fontWeight: 900 }}>
                   DRUNK DECK
                 </Typography>
               </Box>
 
-              {/* CARD FRONT SIDE */}
               {currentCard && (
                 <Box
                   className={`${styles.cardFace} ${styles.cardFront}`}
-                  onClick={() => isCardFlipped && handleCloseCardModal()}
-                  sx={{
-                    position: "absolute",
-                    boxSizing: "border-box",
-                    backfaceVisibility: "hidden",
-                    backgroundColor: colors.paper,
-                    borderRadius: "20px",
-                    border: `3px solid ${SUIT_COLORS[currentCard.suit]}`,
-                    boxShadow: `0 20px 40px rgba(0,0,0,0.6), 0 0 15px ${SUIT_COLORS[currentCard.suit]}40`,
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    p: 3,
-                    transform: "rotateY(180deg)",
-                    color: colors.text,
-                    zIndex: 1,
-                    cursor: isCardFlipped ? "pointer" : "default",
-                  }}
+                  data-suit={currentCard.suit}
+                  inert={!isCardFlipped}
+                  data-interactive={canAdvanceCard}
+                  onClick={() => handleCloseCardModal()}
                 >
-                  {/* Top Index */}
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
+                  <button
+                    type="button"
+                    className={styles.cardAdvance}
+                    aria-label={cardActionLabel}
+                    disabled={!canAdvanceCard}
+                  />
+                  <div className={styles.cardIndex}>
+                    <span>{currentCard.rank}</span>
+                    <span>{SUIT_SYMBOLS[currentCard.suit]}</span>
+                  </div>
+
+                  <div className={styles.cardRule}>
+                    <div className={styles.cardRuleText}>
+                      <span className={styles.cardRuleSuit} aria-hidden="true">
+                        {SUIT_SYMBOLS[currentCard.suit]}
+                      </span>
+                      <Typography component="h3" className={styles.cardRuleTitle}>
+                        {currentCard.ruleTitle}
+                      </Typography>
+                      <Typography component="p" className={styles.cardRuleDescription}>
+                        {currentCard.ruleDesc}
+                      </Typography>
+                      {gameMode === "kings-cup" && currentCard.rank === "K" && kingsCount === 4 && (
+                        <Typography component="p" className={styles.cardKingNotice}>
+                          คุณจั่ว K ใบที่สี่และต้องดื่มแก้วกลาง
+                        </Typography>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={styles.cardFooter}>
+                    <Typography component="p" className={styles.cardPlayer}>
+                      ผู้เล่น · {players[activePlayerIndex]}
+                    </Typography>
+                    {currentCard.effect !== "none" && currentCard.effect !== "mate" &&
+                      currentCard.effect !== "rule" && (
+                      <Typography component="p" className={styles.cardEffect}>
+                        {CARD_EFFECTS[currentCard.effect].label}
+                      </Typography>
+                    )}
+
+                    {currentCard.effect === "mate" && (
+                      <FormControl fullWidth size="small" onClick={(event) => event.stopPropagation()}>
+                        <InputLabel id="mate-select-label">เลือกบัดดี้</InputLabel>
+                        <Select
+                          labelId="mate-select-label"
+                          value={selectedMate}
+                          label="เลือกบัดดี้"
+                          onChange={(event) => setSelectedMate(event.target.value)}
+                        >
+                          {players
+                            .filter((_, index) => index !== activePlayerIndex)
+                            .map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+                        </Select>
+                      </FormControl>
+                    )}
+
+                    {currentCard.effect === "rule" && (
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="ตั้งกฎประจำวง"
+                        value={newCustomJackRule}
+                        onClick={(event) => event.stopPropagation()}
+                        onChange={(event) => setNewCustomJackRule(event.target.value)}
+                      />
+                    )}
+
+                    {currentCard.effect === "mini-game" && (
+                      <button
+                        type="button"
+                        className={styles.cardSkip}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleCloseCardModal(false);
+                        }}
+                      >
+                        {endsRound ? "ข้ามมินิเกมและจบรอบ" : "ข้ามมินิเกม"}
+                      </button>
+                    )}
+                  </div>
+
+                  <div
+                    className={`${styles.cardIndex} ${styles.cardIndexBottom}`}
+
+                    aria-hidden="true"
                   >
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        fontWeight: 900,
-                        fontFamily: "Outfit, sans-serif",
-                        color: SUIT_COLORS[currentCard.suit],
-                      }}
-                    >
-                      {currentCard.rank}
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        color: SUIT_COLORS[currentCard.suit],
-                        fontSize: "2rem",
-                      }}
-                    >
-                      {SUIT_SYMBOLS[currentCard.suit]}
-                    </Typography>
-                  </Box>
-
-                  {/* Central Graphic */}
-                  <Box
-                    sx={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      my: 2,
-                    }}
-                  >
-                    {/* Big Suit Emblem */}
-                    <Typography
-                      sx={{
-                        color: `${SUIT_COLORS[currentCard.suit]}15`,
-                        fontSize: "8rem",
-                        height: 120,
-                        display: "flex",
-                        alignItems: "center",
-                        position: "absolute",
-                        zIndex: 0,
-                      }}
-                    >
-                      {SUIT_SYMBOLS[currentCard.suit]}
-                    </Typography>
-
-                    {/* Card Title Rule */}
-                    <Typography
-                      variant="h5"
-                      align="center"
-                      sx={{
-                        fontWeight: 800,
-                        fontFamily: "Outfit, sans-serif",
-                        color: colors.text,
-                        zIndex: 1,
-                        lineHeight: 1.3,
-                        mb: 1.5,
-                        textShadow: "0 2px 4px rgba(0,0,0,0.8)",
-                      }}
-                    >
-                      {currentCard.ruleTitle}
-                    </Typography>
-
-                    {/* Card Rule Description */}
-                    <Typography
-                      variant="body2"
-                      align="center"
-                      sx={{
-                        color: colors.textSecondary,
-                        zIndex: 1,
-                        fontSize: "0.9rem",
-                        lineHeight: 1.5,
-                        px: 1,
-                      }}
-                    >
-                      {currentCard.ruleDesc}
-                    </Typography>
-                  </Box>
-
-                  {/* Bottom Index */}
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      transform: "rotate(180deg)",
-                    }}
-                  >
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        fontWeight: 900,
-                        fontFamily: "Outfit, sans-serif",
-                        color: SUIT_COLORS[currentCard.suit],
-                      }}
-                    >
-                      {currentCard.rank}
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      sx={{
-                        color: SUIT_COLORS[currentCard.suit],
-                        fontSize: "2rem",
-                      }}
-                    >
-                      {SUIT_SYMBOLS[currentCard.suit]}
-                    </Typography>
-                  </Box>
+                    <span>{currentCard.rank}</span>
+                    <span>{SUIT_SYMBOLS[currentCard.suit]}</span>
+                  </div>
                 </Box>
               )}
             </Box>
           </Box>
-
-          {/* Interactive forms based on card type */}
-          {currentCard && isCardFlipped && (
-            <Paper
-              className={styles.cardActionPanel}
-              elevation={0}
-              sx={{
-                textAlign: "center",
-              }}
-            >
-              <Typography
-                variant="subtitle2"
-                sx={{
-                  color: "#ec4899",
-                  fontWeight: 800,
-                  mb: 2,
-                  fontFamily: "Inter, sans-serif",
-                }}
-              >
-                🎯 แอคชั่นผู้เล่น: คุณ {players[activePlayerIndex]}
-              </Typography>
-
-              {/* MATE CARD SELECTOR */}
-              {currentCard.actionType === "mate" && (
-                <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                  <InputLabel
-                    id="mate-select-label"
-                    sx={{ color: colors.textSecondary }}
-                  >
-                    เลือกคู่หูคู่ดริ๊งก์
-                  </InputLabel>
-                  <Select
-                    labelId="mate-select-label"
-                    value={selectedMate}
-                    label="เลือกคู่หูคู่ดริ๊งก์"
-                    onChange={(e) => setSelectedMate(e.target.value)}
-                    sx={{
-                      color: "#fff",
-                      borderRadius: "8px",
-                      "& .MuiOutlinedInput-notchedOutline": {
-                        borderColor: colors.border,
-                      },
-                      "&:hover .MuiOutlinedInput-notchedOutline": {
-                        borderColor: colors.primary,
-                      },
-                    }}
-                  >
-                    {players
-                      .filter((_, idx) => idx !== activePlayerIndex)
-                      .map((name) => (
-                        <MenuItem key={name} value={name}>
-                          {name}
-                        </MenuItem>
-                      ))}
-                  </Select>
-                </FormControl>
-              )}
-
-              {/* JACK CARD (J) RULE INPUT */}
-              {currentCard.rank === "J" && (
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="ตั้งกฎเหล็กใหม่ 1 ข้อ"
-                  placeholder="เช่น ห้ามแตะหน้าผากตัวเอง..."
-                  value={newCustomJackRule}
-                  onChange={(e) => setNewCustomJackRule(e.target.value)}
-                  sx={{
-                    mb: 2,
-                    "& .MuiInputLabel-root": { color: colors.textSecondary },
-                    "& .MuiOutlinedInput-root": {
-                      color: "#fff",
-                      borderRadius: "8px",
-                      "& fieldset": { borderColor: colors.border },
-                      "&:hover fieldset": { borderColor: colors.primary },
-                    },
-                  }}
-                />
-              )}
-
-              {/* 4TH KING FINISH PROMPT */}
-              {gameMode === "kings-cup" &&
-                currentCard.rank === "K" &&
-                kingsCount === 4 && (
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: "#ef4444",
-                      fontWeight: 700,
-                      mb: 2,
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    💥 คุณจั่วได้ราชาใบสุดท้าย!
-                    เตรียมตัวดื่มทั้งแก้วกลางให้หมดเพื่อเคลียร์ปาร์ตี้ครับ!
-                  </Typography>
-                )}
-
-              {currentCard.rank === "6" && rulePreset === "drinking" ? (
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                  <MuiButton
-                    variant="outlined"
-                    fullWidth
-                    onClick={() => handleCloseCardModal(true)}
-                    sx={{
-                      py: 1.2,
-                      fontWeight: 700,
-                      borderRadius: "8px",
-                      color: colors.text,
-                      borderColor: palette.border,
-                      backgroundColor: isDark
-                        ? "rgba(15, 23, 42, 0.78)"
-                        : "rgba(79,70,229,0.08)",
-                      "&:hover": {
-                        borderColor: palette.primary,
-                        backgroundColor: isDark
-                          ? "rgba(15, 23, 42, 0.78)"
-                          : "rgba(79,70,229,0.08)",
-                      },
-                    }}
-                  >
-                    เล่นมินิเกม (ไม่บังคับ) 🎮
-                  </MuiButton>
-                  <MuiButton
-                    variant="contained"
-                    fullWidth
-                    onClick={() => handleCloseCardModal(false)}
-                    sx={{
-                      py: 1.2,
-                      fontWeight: 700,
-                      borderRadius: "8px",
-                      background:
-                        "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)",
-                      "&:hover": {
-                        background:
-                          "linear-gradient(135deg, #db2777 0%, #7c3aed 100%)",
-                      },
-                    }}
-                  >
-                    จั่วไพ่ใบต่อไป ➔
-                  </MuiButton>
-                </Box>
-              ) : (
-                <MuiButton
-                  variant="contained"
-                  fullWidth
-                  onClick={() => handleCloseCardModal()}
-                  disabled={currentCard.actionType === "mate" && !selectedMate}
-                  sx={{
-                    py: 1.2,
-                    fontWeight: 700,
-                    borderRadius: "8px",
-                    background:
-                      "linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)",
-                    "&:hover": {
-                      background:
-                        "linear-gradient(135deg, #db2777 30%, #7c3aed 100%)",
-                    },
-                    "&.Mui-disabled": {
-                      backgroundColor: "rgba(255,255,255,0.05)",
-                      color: "rgba(255,255,255,0.3)",
-                    },
-                  }}
-                >
-                  {gameMode === "kings-cup" && kingsCount === 4
-                    ? "รับความตาย/จบเกม 💀"
-                    : "รับทราบและส่งตาถัดไป ➔"}
-                </MuiButton>
-              )}
-            </Paper>
-          )}
         </DialogContent>
       </Dialog>
 
       {/* MINI GAME DIALOG */}
       <Dialog
+        className={styles.mini}
         open={isMiniGameOpen}
         onClose={handleFinishMiniGame}
         maxWidth="sm"
@@ -2583,17 +970,17 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
       >
         <DialogTitle
           sx={{
-            color: colors.text,
+            color: "#143932",
             fontFamily: "Outfit, sans-serif",
             fontWeight: 800,
           }}
         >
-          🎮 มินิเกมการ์ด 6
+          {selectedMiniGame ? "มินิเกม" : "เลือกมินิเกม"} · {players[activePlayerIndex]}
         </DialogTitle>
         <DialogContent>
           {!selectedMiniGame ? (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-              <Typography sx={{ color: colors.textSecondary, mb: 1 }}>
+              <Typography sx={{ color: "#52695e", mb: 1 }}>
                 เลือกเกมที่จะเล่น คนแพ้หรือคนที่ถูกเลือกต้องดื่มตามกติกา
               </Typography>
               {miniGames.map((game) => (
@@ -2605,11 +992,11 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                     justifyContent: "flex-start",
                     p: 2,
                     textAlign: "left",
-                    color: colors.text,
+                    color: "#143932",
                     borderColor: colors.border,
                   }}
                 >
-                  {game.title}
+                  <span className={styles.gameIcon}>{game.icon}</span> {game.title}
                 </MuiButton>
               ))}
               <MuiButton
@@ -2619,8 +1006,8 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   justifyContent: "flex-start",
                   p: 2,
                   textAlign: "left",
-                  color: colors.primary,
-                  borderColor: colors.primary,
+                  color: "#115341",
+                  borderColor: "#115341",
                   fontWeight: 800,
                 }}
               >
@@ -2632,16 +1019,15 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
               <MuiButton
                 size="small"
                 onClick={() => setSelectedMiniGame(null)}
-                sx={{ color: colors.textSecondary, mb: 1 }}
+                sx={{ color: "#52695e", mb: 1 }}
               >
                 ← กลับไปเลือกเกม
               </MuiButton>
               <Typography
                 variant="h5"
-                sx={{ color: "#fbbf24", fontWeight: 800, mb: 1.5 }}
+                sx={{ color: "#975114", fontWeight: 800, mb: 1.5 }}
               >
                 {selectedCatalogMiniGame?.title}
-                {selectedMiniGame === "counting-number" && "🔢 นับเลขล่าตัวเลข"}
                 {selectedMiniGame === "custom" &&
                   (customMiniGameName.trim() || "✨ มินิเกมที่คิดเอง")}
               </Typography>
@@ -2650,7 +1036,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   <Box
                     sx={{ display: "flex", flexDirection: "column", gap: 2 }}
                   >
-                    <Typography sx={{ color: colors.text, lineHeight: 1.7 }}>
+                    <Typography sx={{ color: "#143932", lineHeight: 1.7 }}>
                       ตอบโจทย์เลขให้ไวที่สุดภายใน 5 วินาที
                       ตอบผิดหรือหมดเวลาจะจบเกมทันที
                     </Typography>
@@ -2671,7 +1057,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   <Box sx={{ textAlign: "center" }}>
                     <Typography
                       sx={{
-                        color: "#fbbf24",
+                        color: "#975114",
                         fontSize: "2rem",
                         fontWeight: 900,
                       }}
@@ -2679,7 +1065,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       {mathScore} คะแนน
                     </Typography>
                     <Typography
-                      sx={{ color: "#ef4444", fontWeight: 800, mt: 1 }}
+                      sx={{ color: "#b32c40", fontWeight: 800, mt: 1 }}
                     >
                       {mathPenalty}
                     </Typography>
@@ -2694,7 +1080,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                         background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
                       }}
                     >
-                      จบเกม กลับไปเล่นไพ่ต่อ
+                      {finishMiniGameLabel}
                     </MuiButton>
                   </Box>
                 ) : (
@@ -2706,12 +1092,12 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       textAlign: "center",
                     }}
                   >
-                    <Typography sx={{ color: "#fbbf24", fontWeight: 800 }}>
+                    <Typography sx={{ color: "#975114", fontWeight: 800 }}>
                       เวลา {mathTimeLeft.toFixed(1)} วินาที · คะแนน {mathScore}
                     </Typography>
                     <Typography
                       sx={{
-                        color: colors.text,
+                        color: "#143932",
                         fontSize: "2rem",
                         fontWeight: 900,
                       }}
@@ -2732,7 +1118,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                           variant="outlined"
                           onClick={() => answerMathQuestion(option)}
                           sx={{
-                            color: colors.text,
+                            color: "#143932",
                             borderColor: colors.border,
                             py: 1.2,
                           }}
@@ -2748,7 +1134,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   <Box
                     sx={{ display: "flex", flexDirection: "column", gap: 2 }}
                   >
-                    <Typography sx={{ color: colors.text, lineHeight: 1.7 }}>
+                    <Typography sx={{ color: "#143932", lineHeight: 1.7 }}>
                       ตั้งเลขเป้าหมายลับ แล้วผลัดกันนับได้ครั้งละ 1 ถึง 3 ตัว
                       ใครนับโดนเลขเป้าหมายต้องดื่ม
                     </Typography>
@@ -2763,9 +1149,9 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       }
                       slotProps={{ htmlInput: { min: 0, max: 99 } }}
                       sx={{
-                        "& .MuiInputBase-input": { color: colors.text },
+                        "& .MuiInputBase-input": { color: "#143932" },
                         "& .MuiInputLabel-root": {
-                          color: colors.textSecondary,
+                          color: "#52695e",
                         },
                       }}
                     />
@@ -2786,8 +1172,8 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   <Box
                     sx={{ display: "flex", flexDirection: "column", gap: 2 }}
                   >
-                    <Typography sx={{ color: colors.textSecondary }}>
-                      ตาของคุณ {players[activePlayerIndex]} · เลขล่าสุด{" "}
+                    <Typography sx={{ color: "#52695e" }}>
+                      ตาของคุณ {players[countingPlayerIndex]} · เลขล่าสุด{" "}
                       {countingNumber}
                     </Typography>
                     <Box sx={{ display: "flex", gap: 1 }}>
@@ -2799,7 +1185,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                           disabled={Boolean(countingLoser)}
                           onClick={() => countNumbers(amount)}
                           sx={{
-                            color: colors.text,
+                            color: "#143932",
                             borderColor: colors.border,
                           }}
                         >
@@ -2808,14 +1194,14 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       ))}
                     </Box>
                     {countingTargetVisible ? (
-                      <Typography sx={{ color: "#fbbf24", fontWeight: 800 }}>
+                      <Typography sx={{ color: "#975114", fontWeight: 800 }}>
                         เลขเป้าหมายคือ {countingTarget}
                       </Typography>
                     ) : (
                       <MuiButton
                         variant="text"
                         onClick={() => setCountingTargetVisible(true)}
-                        sx={{ color: colors.textSecondary }}
+                        sx={{ color: "#52695e" }}
                       >
                         เปิดดูเลขที่กำหนด
                       </MuiButton>
@@ -2823,7 +1209,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                     {countingLoser && (
                       <Typography
                         sx={{
-                          color: "#ef4444",
+                          color: "#b32c40",
                           fontWeight: 900,
                           fontSize: "1.1rem",
                         }}
@@ -2844,7 +1230,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                             "linear-gradient(135deg, #ec4899, #8b5cf6)",
                         }}
                       >
-                        จบเกม กลับไปเล่นไพ่ต่อ
+                        {finishMiniGameLabel}
                       </MuiButton>
                     )}
                   </Box>
@@ -2869,9 +1255,9 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                           setCustomMiniGameName(event.target.value)
                         }
                         sx={{
-                          "& .MuiInputBase-input": { color: colors.text },
+                          "& .MuiInputBase-input": { color: "#143932" },
                           "& .MuiInputLabel-root": {
-                            color: colors.textSecondary,
+                            color: "#52695e",
                           },
                         }}
                       />
@@ -2886,16 +1272,16 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                           setCustomMiniGameRules(event.target.value)
                         }
                         sx={{
-                          "& .MuiInputBase-input": { color: colors.text },
+                          "& .MuiInputBase-input": { color: "#143932" },
                           "& .MuiInputLabel-root": {
-                            color: colors.textSecondary,
+                            color: "#52695e",
                           },
                         }}
                       />
                     </Box>
                   )}
                   <Typography
-                    sx={{ color: colors.text, lineHeight: 1.7, mb: 2 }}
+                    sx={{ color: "#143932", lineHeight: 1.7, mb: 2 }}
                   >
                     {selectedCatalogMiniGame?.rules}
                     {selectedMiniGame === "custom" &&
@@ -2903,9 +1289,9 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   </Typography>
                   <Typography
                     variant="body2"
-                    sx={{ color: colors.textSecondary }}
+                    sx={{ color: "#52695e" }}
                   >
-                    ผู้เล่นที่จั่วการ์ด 6: คุณ {players[activePlayerIndex]}
+                    ผู้เล่นที่จั่วการ์ด: คุณ {players[activePlayerIndex]}
                   </Typography>
                   <MuiButton
                     fullWidth
@@ -2918,7 +1304,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
                     }}
                   >
-                    จบมินิเกม และกลับไปจั่วไพ่
+                    {finishMiniGameLabel}
                   </MuiButton>
                 </>
               )}
@@ -2929,6 +1315,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
 
       {/* DRAWN HISTORY DRAWER */}
       <Drawer
+        className={styles.history}
         anchor="right"
         open={isHistoryDrawerOpen}
         onClose={() => setIsHistoryDrawerOpen(false)}
@@ -2956,19 +1343,19 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
             sx={{
               fontFamily: "Outfit, sans-serif",
               fontWeight: 800,
-              color: colors.text,
+              color: "#143932",
               display: "flex",
               alignItems: "center",
               gap: 1,
             }}
           >
-            <HistoryIcon sx={{ color: colors.primary }} />
+            <HistoryIcon sx={{ color: "#115341" }} />
             ประวัติการจั่วไพ่ ({discardPile.length} ใบ)
           </Typography>
           <IconButton
             onClick={() => setIsHistoryDrawerOpen(false)}
             size="small"
-            sx={{ color: colors.textSecondary }}
+            sx={{ color: "#52695e" }}
           >
             <CloseIcon />
           </IconButton>
@@ -2977,7 +1364,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
         {discardPile.length === 0 ? (
           <Typography
             variant="body2"
-            sx={{ color: colors.textSecondary, textAlign: "center", py: 4 }}
+            sx={{ color: "#52695e", textAlign: "center", py: 4 }}
           >
             ยังไม่มีประวัติการจั่วไพ่ในรอบนี้
           </Typography>
@@ -3016,7 +1403,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                     flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: "rgba(0,0,0,0.3)",
+                    backgroundColor: "#fff",
                     flexShrink: 0,
                   }}
                 >
@@ -3025,14 +1412,14 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                     sx={{
                       fontWeight: 800,
                       fontSize: "0.75rem",
-                      color: SUIT_COLORS[card.suit],
+                      color: card.suit === "hearts" || card.suit === "diamonds" ? "#b32c40" : "#142e35",
                     }}
                   >
                     {card.rank}
                   </Typography>
                   <Typography
                     sx={{
-                      color: SUIT_COLORS[card.suit],
+                      color: card.suit === "hearts" || card.suit === "diamonds" ? "#b32c40" : "#142e35",
                       fontSize: "0.9rem",
                       lineHeight: 1,
                     }}
@@ -3044,7 +1431,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   <Typography
                     variant="subtitle2"
                     sx={{
-                      color: colors.text,
+                      color: "#143932",
                       fontWeight: 700,
                       fontSize: "0.85rem",
                     }}
@@ -3054,17 +1441,18 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                   <Typography
                     variant="caption"
                     sx={{
-                      color: colors.primary,
+                      color: "#115341",
                       display: "block",
                       fontWeight: 700,
                     }}
                   >
                     ผู้จั่ว: {card.drawnBy ?? "ไม่ทราบชื่อ"}
+                    {card.effect !== "none" && ` · ${CARD_EFFECTS[card.effect].label}`}
                   </Typography>
                   <Typography
                     variant="caption"
                     sx={{
-                      color: colors.textSecondary,
+                      color: "#52695e",
                       display: "block",
                       mt: 0.5,
                       fontSize: "0.75rem",
@@ -3105,6 +1493,7 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
           }}
         >
           <Typography
+            component="span"
             variant="h6"
             sx={{
               fontFamily: "Outfit, sans-serif",
@@ -3131,8 +1520,8 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
             variant="body2"
             sx={{ color: colors.textSecondary, mb: 3 }}
           >
-            ตั้งค่ากติกาส่วนตัวที่เหมาะสมกับวงเหล้าและเพื่อนๆ ของคุณ ปรับหัวข้อ
-            (Title) หรือรายละเอียดความฮา (Description) ด้านล่างได้เลยครับ
+            เมื่อเปลี่ยนเอฟเฟกต์ ข้อความตัวอย่างจะปรับตามเอฟเฟกต์ที่เลือก
+            และข้อความที่คุณแก้เองจะยังอยู่ โหมด King&apos;s Cup จบรอบเมื่อจั่ว K ใบที่สี่
           </Typography>
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -3211,6 +1600,24 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
                       "& .MuiOutlinedInput-root": { color: "#fff" },
                     }}
                   />
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label={`เอฟเฟกต์ไพ่ ${rank}`}
+                    value={rule.effect}
+                    onChange={(event) => {
+                      setCustomRules({
+                        ...customRules,
+                        [rank]: updateRuleCopy(rule, event.target.value as CardEffect, rulePreset),
+                      });
+                    }}
+                    sx={{ mt: 2 }}
+                  >
+                    {Object.entries(CARD_EFFECTS).map(([effect, copy]) => (
+                      <MenuItem key={effect} value={effect}>{copy.label}</MenuItem>
+                    ))}
+                  </TextField>
                 </Box>
               );
             })}
@@ -3251,4 +1658,5 @@ export default function DrinkingGameModule({ mode }: { mode: AppThemeMode }) {
       </Dialog>
     </Box>
   );
+
 }

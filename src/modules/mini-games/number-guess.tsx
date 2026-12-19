@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   Check,
   Crown,
-  Hash,
+  Infinity,
+  Target,
+  Timer,
+  UserRound,
   LoaderCircle,
   Play,
   Trophy,
@@ -19,13 +22,13 @@ import NumberGuessInvite from "./number-guess-invite";
 import NumberGuessReveal from "./number-guess-reveal";
 import styles from "./number-guess-stage.module.css";
 
+import { SideQuest, RoundBadge, QuestResult, avatar, Controls, Party, pickLabel, Rules } from "./guess-controls";
+import { rollRound, type Special, type Parity, emojis, evaluate, validPick, type PickNumber, type Power, type Reaction } from "@/lib/guess-rules";
+
 type Phase = "lobby" | "guessing" | "reveal";
 type PlayerRole = "setter" | "guesser";
 
-type Guess = {
-  playerId: string;
-  value: number;
-};
+type Guess = PickNumber & { playerId: string; points?: number; combo?: number; parity?: Parity; parityBonus?: number };
 
 type SharedGame = {
   ownerId: string;
@@ -37,6 +40,11 @@ type SharedGame = {
   guesses: Guess[];
   target: number | null;
   winnerIds: string[];
+  round?: number;
+  special?: Special;
+  voted?: string[];
+  used?: Record<string, Power[]>;
+  streaks?: Record<string, number>;
   scores: Record<string, number>;
 };
 
@@ -79,10 +87,6 @@ function isSharedGame(value: unknown): value is SharedGame {
   );
 }
 
-function pointsForDistance(distance: number | null) {
-  return distance === 0 ? 2 : 1;
-}
-
 function makeRoomCode() {
   const random = new Uint8Array(6);
   window.crypto.getRandomValues(random);
@@ -99,22 +103,18 @@ function RoleChoice({
   id: string;
 }) {
   return (
-    <fieldset className="grid gap-2">
+    <fieldset className={styles.roleGrid}>
       <legend className="mb-2 text-sm font-semibold">เลือกบทบาท</legend>
       {(
         [
-          ["setter", "ตั้งโจทย์", "กำหนดเลขลับและเป็นคนกดเฉลย"],
-          ["guesser", "คนทาย", "ส่งคำทายเพื่อสะสมคะแนน"],
+          ["setter", "ตั้งโจทย์", "กำหนดเลขลับและกดเฉลย", Crown],
+          ["guesser", "คนทาย", "ส่งคำทายเพื่อสะสมคะแนน", Target],
         ] as const
-      ).map(([role, label, description]) => (
+      ).map(([role, label, description, Icon]) => (
         <label
           key={role}
           htmlFor={`${id}-${role}`}
-          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
-            value === role
-              ? "border-[var(--accent)] bg-[var(--accent)]/10"
-              : "border-[var(--border)] bg-[var(--background)] hover:bg-[var(--surface-soft)]"
-          }`}
+          className={`${styles.roleCard} ${value === role ? styles.roleSelected : ""}`}
         >
           <input
             id={`${id}-${role}`}
@@ -123,11 +123,12 @@ function RoleChoice({
             value={role}
             checked={value === role}
             onChange={() => onChange(role)}
-            className="mt-1 accent-[var(--accent)]"
+            className={styles.roleRadio}
           />
-          <span>
+          <span className={styles.roleIcon}><Icon size={22} aria-hidden="true" /></span>
+          <span className="min-w-0">
             <span className="block font-bold">{label}</span>
-            <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">{description}</span>
+            <span className="mt-1 block text-xs font-normal leading-relaxed text-[var(--muted)]">{description}</span>
           </span>
         </label>
       ))}
@@ -146,8 +147,9 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
   const [connection, setConnection] = useState<"idle" | "connecting" | "connected" | "error">("idle");
   const [error, setError] = useState("");
   const [targetInput, setTargetInput] = useState("");
-  const [guessInput, setGuessInput] = useState("");
-  const [lockedGuess, setLockedGuess] = useState<number | null>(null);
+  const [reactions, react] = useState<Reaction[]>([]);
+  const [vote, setVote] = useState<{ puzzleId: string | null; side: Parity }>();
+  const [lockedGuess, setLockedGuess] = useState("");
   const [myGuessPuzzleId, setMyGuessPuzzleId] = useState<string | null>(null);
   const [confirmRevealPuzzleId, setConfirmRevealPuzzleId] = useState<string | null>(null);
   const [isLocalDevelopment, setIsLocalDevelopment] = useState(false);
@@ -205,6 +207,10 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
     publishGameRef.current({
       ...current,
       phase: "guessing",
+      special: rollRound((current.round ?? 0) + 1),
+      voted: [],
+      round: (current.round ?? 0) + 1,
+      used: (current.round ?? 0) % 3 === 0 ? {} : current.used,
       puzzleId: window.crypto.randomUUID(),
       guessCount: 0,
       submittedPlayerIds: [],
@@ -228,21 +234,18 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
       return;
     }
 
-    const guesses = pendingGuessesRef.current;
-    const closestDistance = guesses.length
-      ? Math.min(...guesses.map((guess) => Math.abs(guess.value - target)))
-      : null;
-    const winnerIds =
-      closestDistance === null
-        ? []
-        : guesses
-            .filter((guess) => Math.abs(guess.value - target) === closestDistance)
-            .map((guess) => guess.playerId);
-    const points = pointsForDistance(closestDistance);
     const scores = { ...current.scores };
-    winnerIds.forEach((winnerId) => {
-      scores[winnerId] = (scores[winnerId] ?? 0) + points;
-    });
+    const used = { ...current.used };
+    const streaks: Record<string, number> = {};
+    const guesses = pendingGuessesRef.current.map(pick => {
+      const id = pick.playerId;
+      const result = evaluate(pick, target, current.streaks?.[id] ?? 0, 0, current.special, pick.parity);
+      scores[id] = (scores[id] ?? 0) + result.points;
+      streaks[id] = result.streak;
+      if (pick.power) used[id] = [...(used[id] ?? []), pick.power];
+      return { ...pick, ...result };
+    }).sort((a,b) => a.distance - b.distance);
+    const winnerIds = guesses.filter(g => g.distance === guesses[0].distance).map(g => g.playerId);
 
     publishGameRef.current({
       ...current,
@@ -250,8 +253,19 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
       target,
       guesses,
       winnerIds,
-      scores,
+      scores, used, streaks,
     });
+  }, []);
+
+  const receiveVote = useCallback((payload: unknown) => {
+    const current = gameRef.current;
+    if (!current || current.phase !== "guessing" || !payload || typeof payload !== "object") return;
+    const { side, playerId, puzzleId } = payload as Record<string, unknown>;
+    if (current.puzzleId !== puzzleId || (side !== "even" && side !== "odd")) return;
+    const pick = pendingGuessesRef.current.find(g => g.playerId === playerId);
+    if (!pick || pick.parity) return;
+    pick.parity = side;
+    publishGameRef.current({ ...current, voted: [...(current.voted ?? []), pick.playerId] });
   }, []);
 
   const receiveGuess = useCallback((payload: unknown) => {
@@ -265,9 +279,7 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
       current.puzzleId !== guess.puzzleId ||
       !player ||
       player.playerId === current.setterId ||
-      !Number.isInteger(guess.value) ||
-      guess.value! < MIN_NUMBER ||
-      guess.value! > MAX_NUMBER ||
+      !validPick(guess as Guess, current.used?.[player.playerId] ?? []) ||
       pendingGuessesRef.current.some((entry) => entry.playerId === player.playerId)
     ) {
       return;
@@ -275,7 +287,7 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
 
     pendingGuessesRef.current = [
       ...pendingGuessesRef.current,
-      { playerId: player.playerId, value: guess.value! },
+      { playerId: player.playerId, value: guess.value!, power: guess.power, extra: guess.power === "pair" ? guess.extra : undefined },
     ];
     publishGameRef.current({
       ...current,
@@ -393,6 +405,13 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
             setMyGuessPuzzleId(null);
           }
         }
+      })
+      .on("broadcast", { event: "reaction" }, ({ payload }) => {
+        if (emojis.includes(payload?.emoji) && typeof payload.id === "string" && playersRef.current.some(p => p.playerId === payload.sender))
+          react(list => [...list.slice(-5), payload]);
+      })
+      .on("broadcast", { event: "parity" }, ({ payload }) => {
+        if (isOwner) receiveVote(payload);
       })
       .on("broadcast", { event: "guess" }, ({ payload }) => {
         if (isOwner) receiveGuessRef.current(payload);
@@ -555,25 +574,19 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
     if (status !== "ok") setError("เริ่มโจทย์ไม่สำเร็จ กรุณาลองอีกครั้ง");
   };
 
-  const submitGuess = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submitGuess = async (pick: PickNumber) => {
     const current = game;
-    const value = Number(guessInput);
-    if (!current || !Number.isInteger(value) || value < MIN_NUMBER || value > MAX_NUMBER) {
-      setError(`ใส่เลขจำนวนเต็มตั้งแต่ ${MIN_NUMBER} ถึง ${MAX_NUMBER}`);
-      return;
-    }
+    if (!current || current.phase !== "guessing") return;
     if (myGuessPuzzleId === current.puzzleId) {
       setError("ส่งคำทายโจทย์นี้ไปแล้ว");
       return;
     }
     setError("");
-    const payload = { playerId, value, puzzleId: current.puzzleId };
+    const payload = { playerId, ...pick, puzzleId: current.puzzleId };
     if (isRoomOwner) {
       receiveGuessRef.current(payload);
       setMyGuessPuzzleId(current.puzzleId);
-      setLockedGuess(value);
-      setGuessInput("");
+      setLockedGuess(pickLabel(pick));
       return;
     }
     const channel = channelRef.current;
@@ -587,8 +600,7 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
       return;
     }
     setMyGuessPuzzleId(current.puzzleId);
-    setLockedGuess(value);
-    setGuessInput("");
+    setLockedGuess(pickLabel(pick));
   };
 
   const reveal = async () => {
@@ -655,28 +667,25 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
     );
 
   return (
-    <main className={`min-h-screen px-4 py-6 text-[var(--foreground)] sm:px-6 sm:py-10 ${styles.stage}`}>
+    <main className={`min-h-screen px-4 py-6 sm:px-6 ${styles.stage} ${styles.continuous}`}>
       <div className="mx-auto w-full max-w-3xl">
-        <Link
-          href="/mini-games/number-guess/modes"
-          className="mb-8 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
-        >
-          <ArrowLeft size={17} /> กลับไปเลือกโหมด
-        </Link>
+        <nav className={styles.gameNav} aria-label="เมนูเกม">
+          <Link href="/mini-games/number-guess/modes" className={styles.gameBack}>
+            <ArrowLeft size={18} aria-hidden="true" /> เลือกโหมด
+          </Link>
+          <Link href="/mini-games/number-guess/live" className={styles.switchMode}>
+            <Timer size={16} aria-hidden="true" /> ห้องสด 3 ข้อ
+          </Link>
+        </nav>
 
-        <Link href="/mini-games/number-guess/live" className="mb-8 ml-3 inline-flex rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-white">
-          เล่นโหมดห้องสด
-        </Link>
-
-        <header className="mb-7">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold tracking-widest text-[var(--accent)]">
-            <Hash size={14} /> NUMBER GUESS PARTY
+        <header hidden={game?.phase === "guessing"} className={`${styles.gameHeader} ${game ? styles.gameHeaderCompact : ""}`}>
+          <div className={styles.gameIcon} aria-hidden="true">
+            <Infinity size={32} strokeWidth={2.5} />
           </div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-5xl">ใกล้แค่ไหน ใครชนะ?</h1>
-          <p className="mt-3 max-w-2xl leading-7 text-[var(--muted)]">
-            เลือกเป็นคนตั้งโจทย์หรือคนทาย ตั้งเลข 1–100 แล้วเล่นต่อได้เรื่อยๆ
-            คนใกล้ที่สุดได้ 1 คะแนน ทายถูกเป๊ะได้ 2 คะแนน
-          </p>
+          <div>
+            <h1>เล่นต่อเนื่อง</h1>
+            <p>ทายเลข 1–100 · ไม่จำกัดรอบ</p>
+          </div>
         </header>
 
         {!hasSupabaseConfig ? (
@@ -705,14 +714,14 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
             </div>
           </section>
         ) : !game ? (
-          <section className="grid gap-5 rounded-3xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 shadow-[var(--glass-shadow)] sm:p-7">
-            <div>
-              <h2 className="text-xl font-bold">เข้าร่วมเล่นเกม</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
-                เลือกบทบาท แล้วสร้างห้องใหม่หรือเข้าร่วมห้องที่มีอยู่
-              </p>
+          <section className={styles.entryCard}>
+            <div className={styles.entryHeading}>
+              <h2>เข้าร่วมเล่นเกม</h2>
+              <span className={styles.playerChip}>
+                <UserRound size={16} aria-hidden="true" />
+                <span className="truncate">{name}</span>
+              </span>
             </div>
-            <p className="text-sm font-semibold">เล่นในชื่อ {name}</p>
             <RoleChoice id="player" value={selectedRole} onChange={setSelectedRole} />
             <label className="text-sm font-semibold">
               รหัสห้อง <span className="font-normal text-[var(--muted)]">(ใช้เมื่อเข้าร่วมห้อง)</span>
@@ -721,15 +730,15 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                 onChange={(event) => setRoomCode(event.target.value.toUpperCase().slice(0, 6))}
                 maxLength={6}
                 placeholder="เช่น 4K7P9A"
-                className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 font-mono uppercase tracking-[0.2em] outline-none transition focus:border-[var(--accent)]"
+                className={styles.roomInput}
               />
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={styles.entryActions}>
               <button
                 type="button"
                 onClick={createRoom}
                 disabled={connection === "connecting"}
-                className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-3 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-60 sm:px-4 sm:text-base"
+                className={styles.createButton}
               >
                 {connection === "connecting" ? <LoaderCircle className="animate-spin" size={18} /> : <Users size={18} />}
                 สร้างห้อง
@@ -738,7 +747,7 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                 type="button"
                 onClick={joinRoom}
                 disabled={connection === "connecting"}
-                className="inline-flex min-h-12 min-w-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2 py-3 text-xs font-bold transition hover:bg-[var(--surface-soft)] disabled:opacity-60 sm:gap-2 sm:px-4 sm:text-base"
+                className={styles.joinButton}
               >
                 {connection === "connecting" ? <LoaderCircle className="animate-spin" size={16} /> : <ArrowLeft className="rotate-180" size={16} />}
                 {connection === "error" && playerId ? "ลองเข้าร่วมอีกครั้ง" : "เข้าร่วม"}
@@ -755,7 +764,13 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
               <NumberGuessInvite path="/mini-games/number-guess" code={roomCode} disabled={connection !== "connected"} />
             </div>
 
-            <div className="grid gap-6 p-5 sm:p-7">
+            <div className="grid gap-4 p-3 sm:p-5">
+              <Party reactions={reactions} phase={game.phase} names={new Map(players.map(p => [p.playerId,p.name]))}
+                send={emoji => {
+                  const payload = { id: crypto.randomUUID(), sender: playerId, emoji };
+                  react(list => [...list.slice(-5), payload]);
+                  void channelRef.current?.send({ type: "broadcast", event: "reaction", payload });
+                }} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--muted)]">
                   <span className={`h-2.5 w-2.5 rounded-full ${connection === "connected" ? "bg-[var(--success)]" : "bg-[var(--warning)]"}`} />
@@ -777,7 +792,7 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                 </button>
               )}
 
-              {isLocalDevelopment && (
+              {isLocalDevelopment && game.phase === "lobby" && (
                 <p className="rounded-xl border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-4 py-3 text-sm leading-6">
                   เว็บกำลังเปิดบน localhost ลิงก์นี้ใช้ได้เฉพาะเครื่องนี้ เพื่อนที่ใช้อุปกรณ์อื่นจะเข้าไม่ได้จนกว่าจะใช้ URL สาธารณะ
                 </p>
@@ -831,9 +846,10 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                 </div>
               )}
 
+              {game.phase !== "lobby" && <RoundBadge special={game.special} />}
               {game.phase === "guessing" && (
                 <div className="rounded-2xl bg-[var(--surface-soft)] p-5 sm:p-6">
-                  <h2 className={`text-3xl font-black ${styles.question}`}>{isSetter ? "กำลังรับคำทาย" : "ทายเลขลับ"}</h2>
+                  <h2 className={`text-3xl font-black ${styles.question}`}>รอบ {game.round} · {isSetter ? "กำลังรับคำทาย" : "ทายเลขลับ"}</h2>
                   <p className="mt-1 text-sm text-[var(--muted)]">
                     {isSetter
                       ? `ได้รับคำทายแล้ว ${game.guessCount} จาก ${game.guessCount + guessesRemaining} คน`
@@ -841,36 +857,28 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                   </p>
                   {!isSetter && (
                     alreadyGuessed ? (
-                      <div className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--success)]/10 px-4 py-3 font-semibold text-[var(--success)]">
+                      <><div className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--success)]/10 px-4 py-3 font-semibold text-[var(--success)]">
                         <Check size={18} /> ล็อกคำทาย {lockedGuess} แล้ว
                       </div>
+                      <SideQuest choice={vote?.puzzleId === game.puzzleId ? vote.side : undefined}
+                        disabled={!submittedPlayerIds?.includes(playerId) || connection !== "connected"}
+                        send={async side => {
+                          const payload = { side, puzzleId: game.puzzleId, playerId };
+                          if (isRoomOwner) receiveVote(payload);
+                          else if (await channelRef.current?.send({ type: "broadcast", event: "parity", payload }) !== "ok") {
+                            setError("ส่งโบนัสไม่สำเร็จ ลองอีกครั้ง");
+                            return;
+                          }
+                          setVote(payload);
+                        }} /></>
                     ) : (
-                      <form onSubmit={submitGuess} className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
-                        <input
-                          type="number"
-                          min={MIN_NUMBER}
-                          max={MAX_NUMBER}
-                          step={1}
-                          inputMode="numeric"
-                          aria-label="คำทาย (1–100)"
-                          value={guessInput}
-                          onChange={(event) => setGuessInput(event.target.value)}
-                          required
-                          placeholder="เดาเลข..."
-                          className={`w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 ${styles.guess}`}
-                        />
-                        <button
-                          type="submit"
-                          disabled={connection !== "connected"}
-                          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 font-bold text-white transition hover:brightness-110 disabled:opacity-50"
-                        >
-                          <Check size={17} /> ส่งคำทาย
-                        </button>
-                      </form>
+                      <Controls key={game.puzzleId} submit={submitGuess} disabled={connection !== "connected"}
+                        used={game.used?.[playerId]} id={playerId} score={game.scores[playerId] ?? 0} streak={game.streaks?.[playerId]} />
                     )
                   )}
                   {isSetter && (
                     <div className="mt-5">
+                      <p className="mb-2 text-sm">เลือกคู่คี่แล้ว {game.voted?.length ?? 0} จาก {game.guessCount} คน · กดเฉลยเพื่อปิดรับโบนัส</p>
                       {revealConfirmationOpen && (
                         <p role="status" className="mb-3 rounded-xl bg-[var(--warning)]/10 px-4 py-3 text-sm">
                           ยังมีคนทายอีก {guessesRemaining} คนที่ไม่ได้ส่งคำตอบ หากเฉลยตอนนี้ รอบจะจบทันที
@@ -903,24 +911,24 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
               {game.phase === "reveal" && revealedTarget != null && (
                 <div className="rounded-2xl bg-[var(--surface-soft)] p-5 sm:p-6">
                   <div className="text-sm font-bold tracking-widest text-[var(--muted)]">เฉลยคำตอบ</div>
-                  <div className="my-4"><NumberGuessReveal answer={revealedTarget} guesses={game.guesses.map((guess) => guess.value)} /></div>
+                  <div className="my-4"><NumberGuessReveal answer={revealedTarget} guesses={game.guesses.map(g => ({ ...g, id: g.playerId }))} /></div>
                   <p className="font-semibold">
                     {game.winnerIds.length
-                      ? `ใกล้ที่สุด: ${game.winnerIds.map(playerName).join(", ")}${game.winnerIds.some((id) => game.guesses.find((guess) => guess.playerId === id)?.value === game.target) ? " — ทายถูกเป๊ะ ได้ 2 คะแนน!" : " — ได้คนละ 1 คะแนน!"}`
+                      ? `ใกล้ที่สุด: ${game.winnerIds.map(playerName).join(", ")}`
                       : "ไม่มีคนส่งคำทายโจทย์นี้"}
                   </p>
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     {game.guesses.map((guess) => {
-                      const distance = Math.abs(guess.value - revealedTarget);
-                      const points = game.winnerIds.includes(guess.playerId) ? pointsForDistance(distance) : 0;
-
+                      const { distance } = evaluate(guess, revealedTarget, 0);
+                      const points = guess.points ?? 0;
                       return (
                         <div key={guess.playerId} className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm">
-                          <div className="break-words font-semibold">{playerName(guess.playerId)}</div>
+                          <div className="break-words font-semibold">{avatar(guess.playerId)} {playerName(guess.playerId)}</div>
                           <div className="mt-1 flex flex-wrap justify-between gap-2 text-[var(--muted)]">
-                            <span>ทาย {guess.value} · {distance === 0 ? "เป๊ะ!" : `ห่าง ${distance}`}</span>
-                            <span className="font-bold">+{points} แต้ม</span>
+                            <span>ทาย {pickLabel(guess)} · {distance === 0 ? "เป๊ะ!" : `ห่าง ${distance}`}</span>
+                            <span className="font-bold">+{points} แต้ม {guess.combo ? "🔥 รวมคอมโบ 200" : ""}</span>
                           </div>
+                          <QuestResult {...guess} />
                         </div>
                       );
                     })}
@@ -962,7 +970,7 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                   {players.map((player) => (
                     <li key={player.playerId} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-soft)] px-3 py-1.5 text-sm font-semibold">
                       {player.playerId === game.setterId && <Crown size={14} className="text-[var(--warning)]" />}
-                      {player.name}
+                      {avatar(player.playerId)} {player.name} {game.submittedPlayerIds?.includes(player.playerId) && "✓"}
                       <span className="text-xs text-[var(--muted)]">
                         {player.playerId === playerId ? "(คุณ)" : player.playerId === game.setterId ? "(คนตั้งโจทย์)" : "(คนทาย)"}
                       </span>
@@ -975,10 +983,10 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
                   <Trophy size={16} className="text-[var(--warning)]" /> คะแนนสะสม
                 </h3>
-                <ol className="grid gap-2 sm:grid-cols-2">
-                  {rankedPlayers.map((player, index) => (
+                <ol key={game.phase} className={`grid gap-2 sm:grid-cols-2 ${styles.ranks}`}>
+                  {rankedPlayers.map((player) => (
                     <li key={player.playerId} className="flex items-center justify-between rounded-xl bg-[var(--surface-soft)] px-4 py-3 text-sm">
-                      <span className="font-semibold">{index + 1}. {player.name}</span>
+                      <span className="font-semibold">{rankedPlayers.findIndex(p => p.score === player.score) + 1}. {avatar(player.playerId)} {player.name}</span>
                       <span className="font-mono font-black">{player.score} แต้ม</span>
                     </li>
                   ))}
@@ -988,6 +996,8 @@ export default function NumberGuessGame({ initialRoomCode = "" }: { initialRoomC
             </div>
           </section>
         )}
+
+        <Rules />
 
         {error && (
           <div role="alert" className="mt-4 rounded-2xl border border-[var(--error)]/30 bg-[var(--error)]/10 px-4 py-3 text-sm font-semibold text-[var(--error)]">
