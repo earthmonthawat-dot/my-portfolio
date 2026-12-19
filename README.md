@@ -51,6 +51,8 @@ The multiplayer game at `/mini-games/number-guess` uses Supabase Realtime public
 
 The game also accepts the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` variable. Never put a Supabase service-role or secret key in a `NEXT_PUBLIC_` variable. Players choose whether to set the puzzle or guess before joining; each room permits one puzzle setter, and the setter reveals answers manually. Play and score accumulation continue without a round limit or timer. Room state is temporary: the room creator's browser owns the game, so closing or refreshing it ends the room. This lightweight party-game implementation is not designed for prize play or cheat-resistant competition; use authenticated, server-validated storage for that.
 
+Choose a mode at `/mini-games/number-guess/modes`. Both modes offer power-ups, an optional odd/even bonus after submitting a guess, and a random special rule every third round. The timed three-question mode uses process-local memory. Rooms may disappear on a cold start or when requests reach different server instances.
+
 ## Visitor logs
 
 Visitors enter a display name once per browser before opening the site. The name is reused by games and stored with a random browser ID, pathname, and UTC timestamp in the visit log. Entries older than seven days are removed on access and during periodic cleanup.
