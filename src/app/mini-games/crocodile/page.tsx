@@ -301,7 +301,6 @@ export default function CrocodileDentistPage() {
             ))}
           </select>
         </label>
-        <small>เปลี่ยนจำนวนฟันหรือฟันผุจะเริ่มรอบใหม่ทันที</small>
         <button
           className={styles.done}
           onClick={() => settings.current?.close()}
