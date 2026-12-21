@@ -12,7 +12,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
  *
  * A short-video factory that AI agents build, as one machine you can spin:
  * order → script → video → post → payment across five stations on a metal plate.
- * Four modes (Assembled, Cutaway, Stations, One order), five cameras, hover and
+ * Four modes (Assembled, Exploded, Stations, Run Simulation), five cameras, hover and
  * click stations. Procedural three.js: no models, no images.
  *
  * Built by OpenAI Codex (GPT-6 Astra) from a single prompt; ported to React by Claude.
@@ -83,7 +83,7 @@ export default function AgenticFactory3D({
       <div
         id="scene"
         role="img"
-        aria-label="Interactive 3D machine with five stations: Engine, Admin, Storefront, Cabinet and Checkout. Drag to rotate, scroll or pinch to zoom. Hover or tap a station to take a closer look."
+        aria-label="Interactive 3D machine with five stations: UI Design, Frontend, API, Database and DevOps. Drag to rotate, scroll or pinch to zoom. Hover or tap a station to take a closer look."
       />
       <div className="vignette" />
       <header className="topbar debug-ui">
@@ -100,20 +100,20 @@ export default function AgenticFactory3D({
             </svg>
           </div>
           <div>
-            <strong>Agentic Factory</strong>
-            <small>Interactive workshop</small>
+            <strong>Monthawat / Engineering</strong>
+            <small>Dashboard architecture</small>
           </div>
         </div>
         <div className="status" id="status">
           <i />
-          <span id="status-text">Machine running</span>
+          <span id="status-text">Running</span>
           <span>SERIES 001</span>
         </div>
       </header>
       <div className="scene-heading debug-ui">
-        The machine you will build <span className="index">5 MODULES / 1 SYSTEM</span>
+        Explore the stack <span className="index">5 MODULES / 1 SYSTEM</span>
       </div>
-      <div className="coordinates debug-ui">PROTOTYPE 01 — FROM IDEA TO PAYMENT</div>
+      <div className="coordinates debug-ui">PROTOTYPE 01 — CODE TO PRODUCTION</div>
       <div id="journey" className="debug-ui">
         <div className="journey-icon">
           <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
@@ -121,8 +121,8 @@ export default function AgenticFactory3D({
           </svg>
         </div>
         <div>
-          <strong id="journey-title">New order</strong>
-          <small id="journey-detail">Cabinet · an order from Anna</small>
+          <strong id="journey-title">Design the interface</strong>
+          <small id="journey-detail">Ant Design · define the layout</small>
         </div>
         <div className="track">
           <i id="journey-progress" />
@@ -153,7 +153,7 @@ export default function AgenticFactory3D({
                 strokeLinejoin="round"
               />
             </svg>
-            Cutaway
+            Exploded
           </button>
           <button data-mode="stations" aria-pressed="false">
             <svg viewBox="0 0 16 16" fill="none">
@@ -170,7 +170,7 @@ export default function AgenticFactory3D({
             <svg viewBox="0 0 16 16" fill="none">
               <path d="M5 2.5l8 5.5-8 5.5v-11z" stroke="currentColor" strokeLinejoin="round" />
             </svg>
-            One order
+            Run Simulation
           </button>
         </nav>
         <nav className="camera-row" aria-label="Camera">
@@ -569,9 +569,9 @@ function initMachineScene(
       c.strokeStyle = '#4d545c'
       c.lineWidth = 2
       c.strokeRect(2, 2, w - 4, h - 4)
-      print(c, 'STARTER', 45, 79, 40, '#d9d8cd', 650)
-      print(c, '·  site  ·  database  ·  admin in 35 minutes', 285, 79, 34, '#b8bdc1', 450)
-      print(c, 'AGENTIC ENGINEERING    /    YOUR FIRST PRODUCT', 47, 133, 19, '#737e88', 500)
+      print(c, 'STACK', 45, 79, 40, '#d9d8cd', 650)
+      print(c, 'React   /   Next.js   /   Supabase   /   Vercel', 285, 79, 34, '#b8bdc1', 450)
+      print(c, 'MONTHAWAT    /    DASHBOARD ARCHITECTURE', 47, 133, 19, '#737e88', 500)
       print(c, 'No. 001', 1360, 130, 23, '#c57e45')
     })
     const plate = screen(machine, 7.35, 0.84, -0.4, 0.25, 3.51, engraving)
@@ -610,7 +610,7 @@ function initMachineScene(
     )
 
     // The five stations, left to right along the belt. `step` is the station's place in the
-    // order flow (order, script, video, post, payment); `output` is what it hands on.
+    // dashboard flow (design, frontend, API, database, deployment); `output` is what it hands on.
     type StationDef = {
       id: StationId
       name: string
@@ -630,43 +630,43 @@ function initMachineScene(
     const definitions: StationDef[] = [
       {
         id: 'engine',
-        name: 'Engine',
+        name: 'Frontend',
         step: 2,
-        output: 'script',
+        output: 'Next.js',
         pos: [-4.15, 0.29, -0.65],
-        desc: 'Script, voice, subtitles, and a finished video.',
+        desc: 'React and TypeScript turn the dashboard layout into reusable components.',
       },
       {
         id: 'admin',
-        name: 'Admin',
+        name: 'API',
         step: 3,
-        output: 'video',
+        output: 'REST',
         pos: [-1.65, 0.29, -2.03],
-        desc: 'The video queue and control over the whole system.',
+        desc: 'Fetch dashboard metrics through a Next.js route and validate the response.',
       },
       {
         id: 'storefront',
-        name: 'Storefront',
+        name: 'Database',
         step: 4,
-        output: 'post',
+        output: 'PostgreSQL',
         pos: [1.5, 0.29, -2.08],
-        desc: 'The finished video becomes part of the product.',
+        desc: 'A Supabase query groups records into daily totals for the chart.',
       },
       {
         id: 'cabinet',
-        name: 'Cabinet',
+        name: 'UI Design',
         step: 1,
-        output: 'order',
+        output: 'Ant Design',
         pos: [4.03, 0.29, 0.12],
-        desc: 'Customers, new orders and the work history.',
+        desc: 'Arrange filters, charts and a responsive table for a monitoring dashboard.',
       },
       {
         id: 'cashdesk',
-        name: 'Checkout',
+        name: 'DevOps',
         step: 5,
-        output: 'payment',
+        output: 'Vercel',
         pos: [0.93, 0.29, 1.85],
-        desc: 'Payment received. Receipt printed. The machine runs.',
+        desc: 'Deploy the tested dashboard to Vercel and check the production URL.',
       },
     ]
     const stations: Station[] = [],
@@ -741,13 +741,13 @@ function initMachineScene(
       const plaque = canvasTexture(512, 116, (c, w, h) => {
         c.fillStyle = '#151a20'
         c.fillRect(0, 0, w, h)
-        print(c, String(i + 1).padStart(2, '0'), 24, 76, 42, '#ff7a1a', 550)
+        print(c, String(d.step).padStart(2, '0'), 24, 76, 42, '#ff7a1a', 550)
         print(c, d.name.toUpperCase(), 111, 73, 35, '#d7d9d7', 550)
       })
       screen(group, 1.54, 0.345, 0, 0.27, 0.891, plaque)
       const label = document.createElement('div')
       label.className = 'station-label'
-      label.innerHTML = `<div class="stem"></div><div class="label-card"><div class="label-title"><span>${String(i + 1).padStart(2, '0')}</span>${d.name}</div><div class="label-meta">Step ${d.step} · ${d.output}</div></div>`
+      label.innerHTML = `<div class="stem"></div><div class="label-card"><div class="label-title"><span>${String(d.step).padStart(2, '0')}</span>${d.name}</div><div class="label-meta">Step ${d.step} · ${d.output}</div></div>`
       $('labels').appendChild(label)
       cleanups.push(() => label.remove())
 
@@ -850,13 +850,13 @@ function initMachineScene(
         c.ellipse(194, 270, 90 - i * 21, 111, Math.sin(t * 0.25) * 0.3 + 0.4, 0, TAU)
         c.stroke()
       }
-      print(c, 'MADE', 28, 57, 24, '#242320', 650)
-      print(c, 'BY YOU.', 24, 103, 42, '#242320', 700)
+      print(c, 'NEXT', 28, 57, 24, '#242320', 650)
+      print(c, 'JS', 24, 103, 42, '#242320', 700)
       c.fillStyle = '#171b20'
       c.beginPath()
       c.roundRect(25, 465, 334, 123, 12)
       c.fill()
-      const texts = ['From an idea —', 'to a real product.', 'Your agent', 'is already at work.']
+      const texts = ['Dashboard.tsx', 'useMetrics()', 'GET /api/metrics', 'setData(rows)']
       const n = Math.floor(t * 0.7) % 4
       print(c, texts[n], 45, 505, 25, '#f4f1ea', 550)
       print(c, texts[(n + 1) % 4], 45, 547, 25, '#f4f1ea', 550)
@@ -890,7 +890,7 @@ function initMachineScene(
       const c = queue.ctx
       c.fillStyle = '#111b20'
       c.fillRect(0, 0, 640, 340)
-      print(c, 'VIDEO QUEUE', 25, 45, 21, '#acb9b8', 550)
+      print(c, 'API REQUESTS', 25, 45, 21, '#acb9b8', 550)
       print(c, '03 / 08', 497, 45, 20, '#ff7a1a', 500)
       for (let i = 0; i < 3; i++) {
         const y = 74 + i * 76
@@ -902,13 +902,13 @@ function initMachineScene(
         c.fillRect(34, y + 10, 27, 41)
         print(
           c,
-          ['Product overview', 'Brand story', 'New collection'][i],
+          ['GET /api/metrics', 'GET /api/sites', 'GET /api/events'][i],
           77,
           y + 29,
           19,
           '#d4d8cc'
         )
-        print(c, i === 0 ? 'RENDERING' : 'QUEUED', 77, y + 49, 11, i === 0 ? '#c57e45' : '#81948f')
+        print(c, i === 0 ? 'FETCHING' : 'QUEUED', 77, y + 49, 11, i === 0 ? '#c57e45' : '#81948f')
         c.fillStyle = '#334348'
         c.fillRect(377, y + 26, 214, 7)
         c.fillStyle = i === 0 ? '#ff7a1a' : '#607475'
@@ -949,8 +949,8 @@ function initMachineScene(
         c.arc(26 + i * 19, 27, 4, 0, TAU)
         c.fill()
       }
-      print(c, 'YOUR PRODUCT', 33, 100, 22, '#22282b', 650)
-      print(c, 'Home    Catalog    Account', 535, 98, 14, '#6a7271')
+      print(c, 'DASHBOARD', 33, 100, 22, '#22282b', 650)
+      print(c, 'Tables    Views    Queries', 535, 98, 14, '#6a7271')
       c.fillStyle = '#ff7a1a'
       c.beginPath()
       c.roundRect(32, 131, 287, 401, 10)
@@ -962,12 +962,12 @@ function initMachineScene(
         c.ellipse(175, 320, 75 - i * 17, 94, 0.4, 0, TAU)
         c.stroke()
       }
-      print(c, 'FROM IDEA', 52, 181, 29, '#242827', 700)
-      print(c, 'TO PRODUCT.', 52, 220, 29, '#242827', 700)
-      print(c, 'Your idea.', 359, 197, 41, '#22282b', 600)
-      print(c, 'Already live.', 359, 252, 41, '#22282b', 600)
-      print(c, 'A video that tells people', 362, 300, 19, '#77807b')
-      print(c, 'what matters most.', 362, 329, 19, '#77807b')
+      print(c, 'SELECT', 52, 181, 29, '#242827', 700)
+      print(c, 'COUNT(*)', 52, 220, 29, '#242827', 700)
+      print(c, 'Daily metrics', 359, 197, 41, '#22282b', 600)
+      print(c, 'Query complete', 359, 252, 41, '#22282b', 600)
+      print(c, 'Grouped by date', 362, 300, 19, '#77807b')
+      print(c, '30 rows returned', 362, 329, 19, '#77807b')
       for (let i = 0; i < 3; i++) {
         c.fillStyle = '#d1d5cd'
         c.fillRect(362, 363 + i * 16, 400 - i * 43, 5)
@@ -976,8 +976,8 @@ function initMachineScene(
       c.beginPath()
       c.roundRect(359, 447, 279, 62, 7)
       c.fill()
-      print(c, 'Order a video  ↗', 390, 486, 22, '#f4f1ea', 500)
-      print(c, 'BUILT BY YOUR AGENTS', 33, 571, 12, '#879088')
+      print(c, 'View rows  ↗', 390, 486, 22, '#f4f1ea', 500)
+      print(c, 'SUPABASE / POSTGRESQL', 33, 571, 12, '#879088')
     })
     screen(storefront, 2.16, 1.43, 0, 1.95, 0.011, webTexture)
     ball(storefront, 0.024, 0, 2.747, -0.05, M.dark)
@@ -998,7 +998,7 @@ function initMachineScene(
       c.lineTo(140, 100)
       c.lineTo(94, 134)
       c.fill()
-      print(c, 'CHANNEL', 17, 225, 23, '#283030', 600)
+      print(c, 'QUERY', 17, 225, 23, '#283030', 600)
       c.fillStyle = '#b0b5b0'
       c.fillRect(17, 244, 153, 6)
       c.fillRect(17, 258, 104, 5)
@@ -1012,9 +1012,9 @@ function initMachineScene(
     const orderTex = canvasTexture(480, 460, (c, w, h) => {
       c.fillStyle = '#172224'
       c.fillRect(0, 0, w, h)
-      print(c, 'YOUR ORDERS', 30, 51, 27, '#e8e8d8', 550)
-      print(c, 'Today · 3 new', 30, 81, 16, '#869991')
-      ;['Anna', 'Michael', 'Maria'].forEach((n, i) => {
+      print(c, 'UI COMPONENTS', 30, 51, 27, '#e8e8d8', 550)
+      print(c, 'Ant Design', 30, 81, 16, '#869991')
+      ;['Filters', 'Chart', 'Table'].forEach((n, i) => {
         const y = 110 + i * 100
         c.fillStyle = '#283839'
         c.beginPath()
@@ -1026,7 +1026,7 @@ function initMachineScene(
         c.fill()
         print(c, n[0], 49, y + 47, 20, '#1b2828', 600)
         print(c, n, 93, y + 33, 23, '#e6e8dc', 550)
-        print(c, ['New order', 'In production', 'Video ready'][i], 93, y + 58, 15, '#94a59b')
+        print(c, ['Date range', 'Daily totals', 'Site details'][i], 93, y + 58, 15, '#94a59b')
         print(c, '↗', 410, y + 49, 25, '#c57e45')
       })
     })
@@ -1057,8 +1057,8 @@ function initMachineScene(
       c.arc(58, 98, 32, 0, TAU)
       c.fill()
       print(c, 'A', 42, 112, 34, '#ff7a1a', 550)
-      print(c, 'Anna', 108, 91, 38, '#222822', 600)
-      print(c, 'New order  +', 108, 138, 23, '#5b4c22', 500)
+      print(c, 'UI', 108, 91, 38, '#222822', 600)
+      print(c, 'Design the interface  +', 108, 138, 23, '#5b4c22', 500)
     })
     screen(incoming, 0.82, 0.39, 0, 0, 0.026, nameTex)
 
@@ -1090,8 +1090,8 @@ function initMachineScene(
       const c = cashTex.ctx
       c.fillStyle = '#12231e'
       c.fillRect(0, 0, 512, 176)
-      print(c, 'PAYMENT RECEIVED', 22, 44, 23, '#9cae91', 500)
-      print(c, '+ $29', 26, 131, 66, '#ecedc7', 500)
+      print(c, 'DEPLOYMENT LIVE', 22, 44, 23, '#9cae91', 500)
+      print(c, '200', 26, 131, 66, '#ecedc7', 500)
     }
     drawCash()
     screen(cashdesk, 1.015, 0.349, -0.35, 1.98, -0.459, cashTex)
@@ -1102,18 +1102,18 @@ function initMachineScene(
     const receiptTex = canvasTexture(280, 540, (c, w, h) => {
       c.fillStyle = '#f4f1ea'
       c.fillRect(0, 0, w, h)
-      print(c, 'YOUR PRODUCT', 25, 52, 24, '#333d36', 650)
-      print(c, 'SALES RECEIPT', 32, 87, 19, '#566059')
+      print(c, 'DASHBOARD', 25, 52, 24, '#333d36', 650)
+      print(c, 'DEPLOY LOG', 32, 87, 19, '#566059')
       c.strokeStyle = '#8a9189'
       c.setLineDash([5, 6])
       c.beginPath()
       c.moveTo(22, 115)
       c.lineTo(258, 115)
       c.stroke()
-      print(c, 'Video', 25, 154, 22, '#333d36')
-      print(c, '1 × $29', 25, 190, 21, '#333d36')
-      print(c, 'PAID', 25, 263, 31, '#333d36', 650)
-      print(c, 'Thank you!', 25, 317, 24, '#687067')
+      print(c, 'Build', 25, 154, 22, '#333d36')
+      print(c, 'Passed', 25, 190, 21, '#333d36')
+      print(c, 'LIVE', 25, 263, 31, '#333d36', 650)
+      print(c, 'HTTP 200', 25, 317, 24, '#687067')
       for (let i = 0; i < 44; i++) {
         c.fillStyle = '#333d36'
         c.fillRect(25 + i * 5, 370, 1 + (i % 3), 83)
@@ -1134,7 +1134,7 @@ function initMachineScene(
     const rubleTex = canvasTexture(128, 128, (c, w, h) => {
       c.clearRect(0, 0, w, h)
       c.textAlign = 'center'
-      print(c, '$', 64, 95, 91, '#80561c', 650)
+      print(c, '✓', 64, 95, 91, '#80561c', 650)
     })
     const ruble = screen(coin, 0.28, 0.28, 0, 0, 0.04, rubleTex)
     ruble.material.transparent = true
@@ -1229,8 +1229,8 @@ function initMachineScene(
     const scriptTex = canvasTexture(256, 352, (c, w, h) => {
       c.fillStyle = '#eeeae0'
       c.fillRect(0, 0, w, h)
-      print(c, 'SCRIPT', 24, 47, 22, '#3b403a', 650)
-      print(c, '01 / Opening', 24, 85, 15, '#8b8d80')
+      print(c, 'REACT', 24, 47, 22, '#3b403a', 650)
+      print(c, 'Dashboard.tsx', 24, 85, 15, '#8b8d80')
       for (let i = 0; i < 9; i++) {
         c.fillStyle = i === 4 ? '#c57e45' : '#aeb2a5'
         c.fillRect(24, 111 + i * 21, 190 - (i % 3) * 24, 6)
@@ -1241,12 +1241,12 @@ function initMachineScene(
       c.fillStyle = '#c57e45'
       c.fillRect(0, 0, w, h)
       print(c, 'NEW', 21, 48, 24, '#30362d', 650)
-      print(c, 'ORDER', 21, 79, 24, '#30362d', 650)
+      print(c, 'VIEW', 21, 79, 24, '#30362d', 650)
       c.strokeStyle = '#716431'
       c.lineWidth = 2
       c.strokeRect(23, 112, 210, 139)
-      print(c, 'Anna', 42, 190, 37, '#30362d', 550)
-      print(c, 'VIDEO / 01', 23, 320, 17, '#635728')
+      print(c, 'UI', 42, 190, 37, '#30362d', 550)
+      print(c, 'DESIGN / 01', 23, 320, 17, '#635728')
     })
     const packetTextures = [orderCardTex, scriptTex, videoTexture, postTex, receiptTex]
     const packets: Array<{
@@ -1448,9 +1448,9 @@ function initMachineScene(
     }
     const modeAliases: Record< string, MachineMode> = {
       Assembled: 'assembled',
-      Cutaway: 'cutaway',
+      Exploded: 'cutaway',
       Stations: 'stations',
-      'One order': 'order',
+      'Run Simulation': 'order',
       assembled: 'assembled',
       cutaway: 'cutaway',
       stations: 'stations',
@@ -1516,7 +1516,7 @@ function initMachineScene(
         ? '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="1" width="2.5" height="10" rx=".5"/><rect x="7.5" y="1" width="2.5" height="10" rx=".5"/></svg>'
         : '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M3 1l8 5-8 5z"/></svg>'
       $('status').classList.toggle('paused', !playing)
-      $('status-text').textContent = playing ? 'Machine running' : 'Machine paused'
+      $('status-text').textContent = playing ? 'Running' : 'Paused'
     }
     function play() {
       playing = true
@@ -1632,11 +1632,11 @@ function initMachineScene(
     const scratch = new THREE.Vector3(),
       anchor = new THREE.Vector3()
     const journeySteps = [
-      ['New order', 'Cabinet · an order from Anna'],
-      ['Writing the script', 'Engine · the idea becomes a story'],
-      ['Assembling the video', 'Admin · voice, video and subtitles'],
-      ['Publishing the product', 'Storefront · the video on your page'],
-      ['Payment received', 'Checkout · receipt printed, coin in'],
+      ['Design the interface', 'Ant Design · define the layout'],
+      ['Build the dashboard', 'Next.js · render the React view'],
+      ['Request metrics', 'REST · GET /api/metrics'],
+      ['Read the data', 'PostgreSQL · aggregate daily totals'],
+      ['Release to production', 'Vercel · verify HTTP 200'],
     ]
     let prevJourney = -1,
       lastFrame = performance.now(),
@@ -1738,7 +1738,7 @@ function initMachineScene(
           packet.stage = stage
         }
         packet.group.visible = mode !== 'order' || i === 0
-        packet.halo.visible = mode === 'order' && i === 0
+        packet.halo.visible = i === 0
         packet.group.scale.setScalar(mode === 'order' ? 1.35 : 1)
         if (phase > 0.94) packet.group.scale.multiplyScalar(Math.max(0.05, (1 - phase) / 0.06))
       })
@@ -2520,6 +2520,8 @@ const STYLES = String.raw`
     gap: 18px;
   }
 .agentic-factory-3d .mode-bar {
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 1px;
     padding: 4px;
     border-radius: 10px;
