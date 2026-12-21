@@ -17,6 +17,8 @@
     16px 0 50px -42px rgba(23, 37, 51, 0.5) !important;
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
+  height: 100dvh !important;
+  overscroll-behavior: contain;
   overflow-y: auto;
 }
 
@@ -164,3 +166,7 @@
     font-size: 0.65rem;
   }
 }
+
+/* Keep every item reachable in one scroll area on short screens. */
+.sidebar > * { flex-shrink: 0; }
+.sidebar .menu { overflow-y: visible; }
