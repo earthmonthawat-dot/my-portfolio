@@ -245,3 +245,19 @@
     transition: none;
   }
 }
+
+:global(html[data-theme="dark"]) .page {
+  color-scheme: dark;
+  background: var(--background);
+  color: var(--foreground);
+}
+:global(html[data-theme="dark"]) .card {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  color: var(--foreground);
+  box-shadow: var(--glass-shadow);
+}
+:global(html[data-theme="dark"]) .page :is(.back, .header p, .cardBody p) { color: var(--muted); }
+:global(html[data-theme="dark"]) .roomLabel { color: #c3bcff; }
+:global(html[data-theme="dark"]) .continuous { --mode-light: #1a3056; }
+:global(html[data-theme="dark"]) .live { --mode-light: #432a21; }
