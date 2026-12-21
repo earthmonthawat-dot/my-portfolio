@@ -17,6 +17,8 @@ import { miniGames } from "@/modules/mini-games";
 import styles from "./drinking-game.module.css";
 import roomStyles from "./online.module.css";
 
+type DealProgress = { dealRevision: number; openedCount: number };
+
 const LAST_ROOM = "drunk-deck:last-online-room";
 const seatKey = (code: string) => `drunk-deck:seat:${code}`;
 const normalizeCode = (code: string) => code.trim().toUpperCase();
@@ -145,6 +147,7 @@ export default function DrunkDeckOnline({ initialCode }: { initialCode: string }
   const [copied, setCopied] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const inFlight = useRef(false);
+  const progress = useRef<DealProgress | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -163,7 +166,7 @@ export default function DrunkDeckOnline({ initialCode }: { initialCode: string }
     let timeout: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const { view: next } = await requestRoom({ action: "state", ...roomSession }, abort.signal);
+        const { view: next } = await requestRoom({ action: "state", ...roomSession, ...progress.current }, abort.signal);
         if (abort.signal.aborted) return;
         setConnected(true);
         setView((previous) => previous?.code === next.code && previous.revision >= next.revision ? previous : next);
@@ -220,7 +223,7 @@ export default function DrunkDeckOnline({ initialCode }: { initialCode: string }
     setBusy(true);
     setError("");
     try {
-      const { view: next } = await requestRoom({ ...action, ...session, revision: view.revision });
+      const { view: next } = await requestRoom({ ...action, ...session, revision: view.revision, dealRevision: view.dealRevision });
       setView((previous) => previous && previous.revision > next.revision ? previous : next);
     } catch (failure) {
       setError(message(failure));
@@ -322,6 +325,12 @@ export default function DrunkDeckOnline({ initialCode }: { initialCode: string }
                       <div aria-hidden="true">{index + 1}</div>
                       <span>{player.name}</span>
                       <small>{player.id === view.playerId && "คุณ "}{player.id === view.hostId && <><Crown />โฮสต์</>}</small>
+                      {isHost && view.phase === "private" && view.hands && (
+                        <span className={roomStyles.progress} aria-live="polite"
+                          data-done={view.openedCounts?.[player.id] === view.hands[view.playerId].length}>
+                          เปิด {view.openedCounts?.[player.id] ?? 0}/{view.hands[view.playerId].length} ใบ
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -368,8 +377,8 @@ export default function DrunkDeckOnline({ initialCode }: { initialCode: string }
                       return (
                         <Stack key={player.id} spacing={1} sx={{ alignItems: "center", width: "100%" }}>
                           {view.phase === "revealed" && <Typography sx={{ fontWeight: 700 }}>{player.name}{player.id === view.playerId && " (คุณ)"}</Typography>}
-                          <DealHand key={view.revision} cards={cards} playerId={player.id}
-                            revision={view.revision} revealed={view.phase === "revealed"} />
+                          <DealHand key={view.dealRevision ?? view.revision} cards={cards} playerId={player.id}
+                            progressRef={progress} revision={view.dealRevision ?? view.revision} revealed={view.phase === "revealed"} />
                         </Stack>
                       );
                     })}
@@ -463,14 +472,15 @@ export default function DrunkDeckOnline({ initialCode }: { initialCode: string }
   );
 }
 
-function DealHand({ cards, playerId, revision, revealed }: {
+function DealHand({ cards, playerId, revision, revealed, progressRef }: {
+  progressRef: React.RefObject<DealProgress | null>;
   cards: NonNullable<RoomView["hands"]>[string];
   playerId: string;
   revision: number;
   revealed: boolean;
 }) {
   const storageKey = `drunk-deck:opened:${playerId}`;
-  // The room revision stays fixed during a private deal. Flips are local to this seat.
+  // Keep the local flip mask tied to the deal, independent of progress updates.
   const [opened, setOpened] = useState<number>(() => {
     if (revealed) return 0;
     try {
@@ -480,6 +490,13 @@ function DealHand({ cards, playerId, revision, revealed }: {
       return 0;
     }
   });
+
+  useEffect(() => {
+    if (revealed) return;
+    const openedCount = cards.filter((_, i) => opened & (1 << i)).length;
+    progressRef.current = { dealRevision: revision, openedCount };
+    return () => { progressRef.current = null; };
+  }, [opened, cards, revision, revealed, progressRef]);
 
   function flip(bit: number) {
     const mask = opened | bit;

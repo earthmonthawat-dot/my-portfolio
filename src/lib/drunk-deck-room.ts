@@ -8,6 +8,8 @@ export type RoomView = {
   code: string;
   revision: number;
   phase: "lobby" | "handoff" | "card" | "mini-game" | "finished" | "private" | "revealed";
+  dealRevision?: number;
+  openedCounts?: Record<string, number>;
   hands?: Record<string, Pick<Card, "rank" | "suit">[]>;
   hostId: string;
   playerId: string;

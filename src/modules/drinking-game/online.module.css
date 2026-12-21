@@ -317,3 +317,19 @@
   .room .top { justify-content: space-between; }
   .room .seats ul { margin-block: 26px 12px; }
 }
+
+.progress {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 12px;
+  background: #002e29;
+  color: #fff7de;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.progress[data-done="true"] {
+  background: var(--gold);
+  color: #143932;
+}

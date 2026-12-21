@@ -21,6 +21,8 @@ function response(room: StoredRoom, playerId: string, session?: RoomSession) {
     view: {
       code: room.code, revision: room.revision, phase: room.phase,
       playerId, hostId: room.hostId, activeId: room.activeId,
+      dealRevision: room.phase === "private" ? room.dealRevision ?? room.revision : undefined,
+      openedCounts: room.phase === "private" && playerId === room.hostId ? room.openedCounts : undefined,
       hands: room.phase === "revealed" ? room.hands
         : room.phase === "private" && room.hands ? { [playerId]: room.hands[playerId] } : undefined,
       remaining: room.hands ? 52 - room.players.length * room.hands[playerId].length : room.deck.length, kings: room.kings, gameMode: room.gameMode,
@@ -35,6 +37,8 @@ function response(room: StoredRoom, playerId: string, session?: RoomSession) {
 
 function resetRound(room: StoredRoom) {
   delete room.hands;
+  delete room.dealRevision;
+  delete room.openedCounts;
   room.gameMode = "full-deck";
   room.deck = [];
   room.history = [];
@@ -61,7 +65,7 @@ function finishTurn(room: StoredRoom) {
 
 function applyAction(room: StoredRoom, player: StoredRoom["players"][number], input: Record<string, unknown>) {
   const { action } = input;
-  if (action === "start" || action === "reset" || action === "deal" || action === "reveal") {
+  if (action === "start" || action === "reset" || action === "deal") {
     if (player.id !== room.hostId) return fail("เฉพาะคนเปิดห้องเท่านั้น", 403);
     if (action === "deal") {
       if ((room.phase !== "lobby" && room.phase !== "revealed") || room.players.length < 2) {
@@ -73,17 +77,13 @@ function applyAction(room: StoredRoom, player: StoredRoom["players"][number], in
       }
       resetRound(room);
       const pool = standardCards();
+      room.dealRevision = room.revision + 1;
       room.hands = {};
       for (const seat of room.players) {
         room.hands[seat.id] = Array.from({ length: count }, () => pool.splice(randomInt(pool.length), 1)[0]);
       }
       room.gameMode = "deal";
       room.phase = "private";
-      return;
-    }
-    if (action === "reveal") {
-      if (room.phase !== "private") return fail("ยังไม่มีไพ่ให้เฉลย", 409);
-      room.phase = "revealed";
       return;
     }
     if (action === "reset" && (room.phase === "finished" || room.phase === "revealed")) {
@@ -220,7 +220,40 @@ export async function POST(request: Request) {
     const credential = digest(input.token);
     const player = room.players.find((seat) => seat.credential === credential);
     if (!player) return fail("ไม่พบสิทธิ์เข้าห้องบนอุปกรณ์นี้", 403);
-    if (input.action === "state") return response(room, player.id);
+    const dealRevision = room.dealRevision ?? revision;
+    if (input.action === "state") {
+      // Polls repeat the latest total, so a concurrent write can safely win.
+      const count = input.openedCount;
+      if (room.phase === "private" && room.hands && input.dealRevision === dealRevision &&
+          typeof count === "number" && Number.isInteger(count) && count <= room.hands[player.id].length &&
+          count > (room.openedCounts?.[player.id] ?? 0)) {
+        const updated = {
+          ...room, dealRevision, revision: revision + 1, expiresAt: roomExpiry(),
+          openedCounts: { ...room.openedCounts, [player.id]: count },
+        };
+        if (await writeRoom(updated, revision)) return response(updated, player.id);
+      }
+      return response(room, player.id);
+    }
+
+    // Progress updates advance the room revision without changing the deal.
+    if (input.action === "reveal") {
+      if (room.phase !== "private" || (input.dealRevision ?? input.revision) !== dealRevision) {
+        return fail("รอบแจกไพ่เปลี่ยนแล้ว", 409);
+      }
+      if (player.id !== room.hostId) return fail("เฉพาะคนเปิดห้องเท่านั้น", 403);
+      let latest = room;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const revealed: StoredRoom = {
+          ...latest, phase: "revealed", revision: latest.revision + 1, expiresAt: roomExpiry(),
+        };
+        if (await writeRoom(revealed, latest.revision)) return response(revealed, player.id);
+        const next = await readRoom(code);
+        if (!next || next.phase !== "private" || next.dealRevision !== dealRevision) break;
+        latest = next;
+      }
+      return fail("สถานะห้องเพิ่งเปลี่ยน ลองอีกครั้ง", 409);
+    }
     if (input.revision !== revision) return fail("สถานะห้องเพิ่งเปลี่ยน ลองอีกครั้ง", 409);
 
     const error = applyAction(room, player, input);
