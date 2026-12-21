@@ -472,3 +472,25 @@ html.theme-wipe::view-transition-new(root) {
 html.theme-wipe::view-transition-new(root) {
   z-index: 2;
 }
+
+/* Game canvases share the available width with the desktop navigation. */
+[data-route^="/mini-games/"] > main.w-screen { width: 100%; }
+html[data-theme="light"] [data-route^="/mini-games/"] > main.w-screen {
+  background: radial-gradient(ellipse at top, #d9e6ff, #f6f7fc 70%);
+  color: #20284b;
+}
+html[data-theme="light"] [data-route^="/mini-games/"] > main.w-screen :is(header, [class*="bg-slate-9"]) {
+  background: #fff;
+  color: #20284b;
+}
+html[data-theme="light"] [data-route^="/mini-games/"] > main.w-screen :is(.text-slate-300,.text-slate-400,.text-slate-500,.text-white:not(.bg-indigo-600)) {
+  color: #233453;
+}
+html[data-theme="light"] [data-route^="/mini-games/"] > main.w-screen :is(.text-cyan-300,.text-amber-300) { color: #155e75; }
+html[data-theme="light"] [data-route^="/mini-games/"] > main.w-screen .bg-white\/5 { background: #fff; }
+html[data-theme="dark"] [data-route="/mini-games/crocodile"] > main > [aria-hidden="true"]:first-child {
+  filter: brightness(.48) saturate(.8);
+}
+html[data-theme="dark"] [data-route^="/drinking-game"] > div {
+  background: radial-gradient(ellipse at top, #123833, #08151b 72%);
+}

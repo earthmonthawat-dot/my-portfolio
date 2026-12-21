@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo_Black, Space_Mono, Work_Sans } from 'next/font/google';
 import { AntdRegistry } from '@ant-design/nextjs-registry';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
+import SidebarLayout from "@/components/templates/SidebarLayout";
 import VisitorGate from "@/components/atoms/VisitorGate";
 import AppThemeProvider from '@/theme/ThemeProvider';
 import "./globals.css";
@@ -42,7 +43,9 @@ export default function RootLayout({
         <AntdRegistry>
           <AppRouterCacheProvider>
             <AppThemeProvider>
-              <VisitorGate>{children}</VisitorGate>
+              <VisitorGate>
+                <SidebarLayout>{children}</SidebarLayout>
+              </VisitorGate>
             </AppThemeProvider>
           </AppRouterCacheProvider>
         </AntdRegistry>
