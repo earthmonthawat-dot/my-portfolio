@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck, UserRound, LogOut } from "lucide-react";
+import SidebarLayout from "@/components/templates/SidebarLayout";
+import { useAppTheme } from "@/theme/ThemeProvider";
 import styles from "./account.module.css";
 import { useEffect, useState } from "react";
 import { useAccount, type Account } from "@/components/atoms/VisitorGate";
@@ -9,6 +11,15 @@ const button =
   "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center font-semibold disabled:opacity-50";
 const primary = styles.primary;
 export default function AccountPage() {
+  const { mode, toggleMode } = useAppTheme();
+  return (
+    <SidebarLayout mode={mode} onToggleMode={toggleMode}>
+      <AccountContent />
+    </SidebarLayout>
+  );
+}
+
+function AccountContent() {
   const [inventory, showBills] = useState<{
     owner: string;
     rows: { id: number; restaurant: string; createdAt: string }[];
@@ -98,9 +109,8 @@ export default function AccountPage() {
     setMembers(await accountRequest({ action: "members" }));
   }
   return (
-    <main className={styles.page}>
+    <div className={styles.page} style={{ minHeight: "calc(100svh - 116px)", padding: "12px 0" }}>
       <div className={styles.shell}>
-        <Link href="/" className={styles.home}><ArrowLeft size={17}/> MT Portfolio</Link>
         <section className={styles.card}>
           <div className={styles.icon}>{user ? <UserRound size={32}/> : <ShieldCheck size={36}/>}</div>
           <header className={styles.header}>
@@ -275,6 +285,6 @@ export default function AccountPage() {
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }
