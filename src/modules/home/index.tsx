@@ -192,7 +192,7 @@ export default function HomeModule({ mode }: HomeModuleProps) {
       </Box>
 
       <Box component="section" sx={{ mb: 8 }}>
-        <SectionHeading eyebrow="Interactive 3D" title="From Idea to Payment" />
+        <SectionHeading eyebrow="Interactive 3D" title="From Code to Production" />
         <AgenticFactory3D height="clamp(560px, 78vh, 760px)" />
       </Box>
     </Box>
