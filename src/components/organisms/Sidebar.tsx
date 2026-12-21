@@ -1,6 +1,9 @@
 "use client";
 
 import React from "react";
+import { LogOut } from "lucide-react";
+import { auth } from "@/lib/session";
+import { Button as MuiButton, Snackbar } from "@mui/material";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useAccount } from "@/components/atoms/VisitorGate";
@@ -68,6 +71,30 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
   }
 
   const palette = getThemeColors(mode);
+  const [loggingOut, setLoggingOut] = React.useState(false);
+  const [logoutFailed, setLogoutFailed] = React.useState(false);
+
+  async function logout(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutFailed(false);
+    try {
+      const response = await fetch("/api/account/guest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+      if (!response.ok) throw Error("Guest logout failed");
+      const { error } = await auth().signOut({ scope: "local" });
+      if (error) throw error;
+      window.location.replace("/");
+    } catch {
+      setLoggingOut(false);
+      setLogoutFailed(true);
+    }
+  }
+
   const { user } = useAccount();
   const name = user?.name.trim() || "เข้าสู่ระบบ";
   const words = name.split(/\s+/);
@@ -191,6 +218,34 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
           gap: 1.5,
         }}
       >
+        {user && (
+          <MuiButton
+            aria-label="ออกจากระบบ"
+            title="ออกจากระบบ"
+            disabled={loggingOut}
+            onClick={logout}
+            sx={{
+              width: collapsed ? 48 : "100%",
+              minWidth: 0,
+              minHeight: 42,
+              gap: 1,
+              color: "var(--sidebar-accent)",
+              border: "1px solid currentColor",
+              borderRadius: 3,
+              fontWeight: 600,
+              "&:hover": { backgroundColor: "rgba(190, 65, 65, 0.09)" },
+            }}
+          >
+            <LogOut size={18} aria-hidden />
+            {!collapsed && (loggingOut ? "กำลังออกจากระบบ…" : "ออกจากระบบ")}
+          </MuiButton>
+        )}
+        <Snackbar
+          open={logoutFailed}
+          message="ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง"
+          autoHideDuration={5000}
+          onClose={() => setLogoutFailed(false)}
+        />
         <Box sx={{ display: "flex", width: "100%", gap: 1, justifyContent: "center" }}>
           <Button
             type={buttonMode === "dark" ? "default" : "primary"}
