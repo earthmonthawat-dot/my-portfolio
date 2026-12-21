@@ -68,7 +68,15 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
   }
 
   const palette = getThemeColors(mode);
-  const {user}=useAccount();
+  const { user } = useAccount();
+  const name = user?.name.trim() || "เข้าสู่ระบบ";
+  const words = name.split(/\s+/);
+  const initials = user
+    ? [words[0], words.length > 1 ? words[words.length - 1] : ""]
+        .map(word => Array.from(word)[0] ?? "")
+        .join("").toUpperCase()
+    : "MT";
+  const role = user?.admin ? "Admin" : user?.provider === "guest" ? "Guest" : "Member";
   const canOpenLog = user?.admin;
   return (
     <Box
@@ -100,6 +108,10 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
 
       {/* Profile Section */}
       <Box
+        component={Link}
+        href="/account"
+        aria-label={user ? "บัญชีผู้ใช้ " + name : name}
+        title={name}
         className={styles.profile}
         sx={{
           p: collapsed ? 1 : 3,
@@ -124,7 +136,7 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
             fontFamily: "Outfit, sans-serif",
           }}
         >
-          MT
+          {initials}
         </Avatar>
 
         {!collapsed && <Typography
@@ -133,10 +145,12 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
             fontWeight: 700,
             fontFamily: "Outfit, sans-serif",
             color: palette.text,
+            maxWidth: "100%",
+            overflowWrap: "anywhere",
             letterSpacing: "0.5px",
           }}
         >
-          Monthawat B.
+          {name}
         </Typography>}
 
         {!collapsed && <Typography
@@ -148,7 +162,7 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
             mt: 0.5,
           }}
         >
-          Front end Developer
+          {user ? role : "MT Portfolio"}
         </Typography>}
       </Box>
 
@@ -157,7 +171,6 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
       {/* Menu Navigation Section */}
       <Box className={styles.menu} sx={{ flexGrow: 1, py: 3, px: 1, overflowY: "auto" }}>
         <SidebarMenu collapsed={collapsed} />
-        <Link href="/account" className="block px-3 py-3 text-sm font-semibold" aria-label="บัญชีผู้ใช้">{collapsed?"👤":user?.name??"เข้าสู่ระบบ"}</Link>
         {canOpenLog && !collapsed && (
           <Link href="/visit-logs" className="block px-4 py-2 text-sm font-semibold">
             ประวัติการเข้าชม
