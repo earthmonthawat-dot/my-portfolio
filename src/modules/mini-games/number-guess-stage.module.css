@@ -198,7 +198,7 @@
   padding: clamp(18px, 4vw, 28px);
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: white;
+  background: var(--surface-raised);
   box-shadow: var(--glass-shadow);
 }
 
@@ -265,7 +265,7 @@
   place-items: center;
   border-radius: 11px;
   color: #315dc4;
-  background: white;
+  background: var(--surface-raised);
 }
 
 .roleRadio {
@@ -433,7 +433,7 @@
 }
 
 .liveTabs button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--surface-raised);
   color: var(--accent);
   box-shadow: 0 2px 5px #20284b15;
 }
@@ -477,7 +477,7 @@
   padding: 11px 13px;
   border: 1px solid var(--border);
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface-raised);
   font-size: 15px;
 }
 
@@ -512,7 +512,7 @@
 
 .liveSecondary {
   border: 1px solid var(--border);
-  background: white;
+  background: var(--surface-raised);
   color: var(--foreground);
 }
 
@@ -541,7 +541,7 @@
   grid-template-columns:1fr 1fr 2.3fr 1fr 1fr;
   align-items:center;
   gap:clamp(3px,1vw,9px);
-  background:linear-gradient(145deg,white,var(--surface-soft));
+  background:linear-gradient(145deg,var(--surface-raised),var(--surface-soft));
   border:2px solid white;
   border-radius:24px;
   padding:14px 2%;
@@ -573,7 +573,7 @@
 .dial input[type=range] { flex:1; min-width:0; height:36px; cursor:pointer; accent-color:var(--accent) }
 .controls button, .party button {
   min-height:42px;
-  background:white;
+  background:var(--surface-raised);
   color:var(--accent);
   border:1px solid var(--border);
   border-radius:14px;
@@ -604,7 +604,7 @@
   white-space:nowrap;
   text-overflow:ellipsis;
   z-index:3;
-  background:white;
+  background:var(--surface-raised);
   border-radius:20px;
   padding:5px 10px;
   box-shadow:0 5px 20px #20305525;
@@ -644,7 +644,7 @@
   border:2px solid #f7c35c;
   color:#7a3909;
 }
-.quest {margin-top:14px;background:white;border-color:var(--border);color:var(--foreground)}
+.quest {margin-top:14px;background:var(--surface-raised);border-color:var(--border);color:var(--foreground)}
 .quest button {
   min-height:48px;
   border-radius:14px;
@@ -660,3 +660,21 @@
   .items {gap:5px;font-size:13px}
   .items small {font-size:11px}
 }
+
+:global(html[data-theme="dark"]) .stage {
+  color-scheme: dark;
+  --background: #111722;
+  --foreground: #edf2ff;
+  --surface: #1e283a;
+  --surface-raised: #202b40;
+  --surface-soft: #2a3853;
+  --muted: #bcc9df;
+  --border: #41516c;
+  --accent: #4974d4;
+  --warning: #ffc47d;
+  --success: #73dec4;
+  --error: #ff96ae;
+  --glass-shadow: 0 5px 0 #0c111c;
+}
+:global(html[data-theme="dark"]) .stage :is(.gameBack,.liveSecondary,.liveInput) { color: var(--foreground); }
+:global(html[data-theme="dark"]) .stage :is(.questionCard,.liveTabs) { background: var(--surface); }
