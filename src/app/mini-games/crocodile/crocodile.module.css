@@ -287,10 +287,10 @@
   filter: drop-shadow(0 3px #671d23);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .croc[data-bitten="true"] .head {
+  .croc:is([data-bitten="true"], [data-restarting="true"]) .head {
     animation: jaw 950ms both;
   }
-  .croc[data-bitten="true"] {
+  .croc:is([data-bitten="true"], [data-restarting="true"]) {
     animation: impact 950ms both;
   }
   .croc[data-bitten="true"] .bang {
@@ -299,8 +299,16 @@
   .croc[data-bitten="true"] .eyes i {
     animation: squint 950ms both;
   }
-  .croc[data-bitten="true"] .tongue {
+  .croc[data-restarting="true"] .eyes i {
+    animation: resetBlink 950ms both;
+  }
+  .croc:is([data-bitten="true"], [data-restarting="true"]) .tongue {
     animation: retract 950ms both;
+  }
+}
+@keyframes resetBlink {
+  20%, 54% {
+    scale: 1 0.1;
   }
 }
 @keyframes squint {
@@ -564,4 +572,15 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.roundInfo {
+  margin-bottom: 12px;
+  color: #cce5e3;
+  font-size: 14px;
+}
+
+.roundInfo strong {
+  color: var(--gold);
+  font-weight: 800;
 }

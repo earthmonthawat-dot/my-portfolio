@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./crocodile.module.css";
 import {
   ArrowLeft,
@@ -22,6 +22,22 @@ const randomChance = (chance: number) => {
   window.crypto.getRandomValues(bytes);
   return bytes[0] / 4294967296 < chance;
 };
+
+const DEFAULT_TOOTH_COUNT = 10;
+const DEFAULT_TRAP_COUNT = 1;
+
+function chooseTrapTeeth(toothCount: number, trapCount: number, fixedTooth?: number) {
+  const available = Array.from({ length: toothCount }, (_, index) => index);
+  const traps: number[] = [];
+  if (fixedTooth !== undefined) {
+    traps.push(...available.splice(fixedTooth, 1));
+  }
+  while (traps.length < trapCount) {
+    const index = Math.floor(Math.random() * available.length);
+    traps.push(...available.splice(index, 1));
+  }
+  return traps;
+}
 
 const playSound = (bite: boolean) => {
   const AudioContextClass =
@@ -70,9 +86,9 @@ const playSound = (bite: boolean) => {
 export default function CrocodileDentistPage() {
   const router = useRouter();
   const visitorName = useVisitorName();
-  const [toothCount, setToothCount] = useState(20);
-  const [trapTooth, setTrapTooth] = useState(() =>
-    Math.floor(Math.random() * 20),
+  const [toothCount, setToothCount] = useState(DEFAULT_TOOTH_COUNT);
+  const [trapTeeth, setTrapTeeth] = useState(() =>
+    chooseTrapTeeth(DEFAULT_TOOTH_COUNT, DEFAULT_TRAP_COUNT),
   );
   const [pressed, setPressed] = useState<number[]>([]);
   const [bittenBy, setBittenBy] = useState("");
@@ -82,6 +98,8 @@ export default function CrocodileDentistPage() {
   );
   const [instantSnap, setInstantSnap] = useState(false);
   const settings = useRef<HTMLDialogElement>(null);
+  const [restarting, setRestarting] = useState(false);
+  const [round, setRound] = useState(0);
   const [bite, setBite] = useState<number | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [customTrap, setCustomTrap] = useState("");
@@ -90,14 +108,31 @@ export default function CrocodileDentistPage() {
     ? players[pressed.length % players.length]
     : "ผู้เล่นคนถัดไป";
 
-  const reset = (count = toothCount) => {
-    const trap = customTrap
+  useEffect(() => {
+    if (!restarting) return;
+    const timer = window.setTimeout(() => setRestarting(false), 950);
+    return () => window.clearTimeout(timer);
+  }, [restarting]);
+
+  const reset = (count = toothCount, traps = Math.min(trapTeeth.length, count)) => {
+    const fixedTooth = customTrap
       ? Math.min(Math.max(Math.floor(Number(customTrap)) - 1, 0), count - 1)
-      : Math.floor(Math.random() * count);
-    setTrapTooth(trap);
+      : undefined;
+    setTrapTeeth(chooseTrapTeeth(count, traps, fixedTooth));
     setPressed([]);
     setBittenBy("");
     setBite(null);
+    setRestarting(false);
+  };
+
+  const restartRound = () => {
+    if (restarting) return;
+    reset();
+    setRound((previous) => previous + 1);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setRestarting(true);
+    }
+    if (soundEnabled) playSound(true);
   };
 
   const addPlayer = () => {
@@ -108,8 +143,8 @@ export default function CrocodileDentistPage() {
   };
 
   const pressTooth = (tooth: number) => {
-    if (gameOver || pressed.includes(tooth)) return;
-    if (tooth === trapTooth || (instantSnap && randomChance(0.2))) {
+    if (gameOver || restarting || pressed.includes(tooth)) return;
+    if (trapTeeth.includes(tooth) || (instantSnap && randomChance(0.2))) {
       setBite(tooth);
       setBittenBy(nextPlayer);
       if (soundEnabled) playSound(true);
@@ -149,7 +184,12 @@ export default function CrocodileDentistPage() {
           จระเข้<em>งับนิ้ว!</em>
         </h1>
         <p>ผลัดกันกดฟันทีละซี่ ใครโดนงับต้องดื่ม</p>
-        <div className={styles.croc} data-bitten={gameOver}>
+        <div
+          key={round}
+          className={styles.croc}
+          data-bitten={gameOver}
+          data-restarting={restarting}
+        >
           <div className={styles.head}>
             <div className={styles.eyes} aria-hidden="true">
               <i />
@@ -166,12 +206,12 @@ export default function CrocodileDentistPage() {
                       <button
                         key={tooth}
                         aria-label={`ฟันซี่ที่ ${tooth + 1}`}
-                        disabled={gameOver || safe}
+                        disabled={gameOver || restarting || safe}
                         data-safe={safe}
                         data-hit={bite === tooth}
                         onClick={() => pressTooth(tooth)}
                       >
-                        {safe ? <Check size={16} /> : tooth + 1}
+                        {safe && <Check size={16} />}
                       </button>
                     );
                   })}
@@ -199,6 +239,9 @@ export default function CrocodileDentistPage() {
           <div className={styles.track}>
             <div style={{ width: `${(100 * remaining) / toothCount}%` }} />
           </div>
+          <div className={styles.roundInfo}>
+            ฟันผุรอบนี้ <strong>{trapTeeth.length} ซี่</strong>
+          </div>
           {instantSnap && (
             <small className={styles.risk}>
               <Zap size={15} /> สุ่มงับทันที 20%
@@ -208,7 +251,7 @@ export default function CrocodileDentistPage() {
             <button onClick={() => settings.current?.showModal()}>
               <UserRoundPlus size={19} /> ผู้เล่น ({players.length})
             </button>
-            <button onClick={() => reset()}>
+            <button onClick={restartRound} disabled={restarting}>
               <RotateCcw size={18} /> {gameOver ? "เล่นอีกครั้ง" : "เริ่มใหม่"}
             </button>
           </div>
@@ -251,6 +294,7 @@ export default function CrocodileDentistPage() {
         <label>
           จำนวนฟัน
           <select
+            aria-label="จำนวนฟัน"
             value={toothCount}
             onChange={(e) => {
               const count = Number(e.target.value);
@@ -267,6 +311,18 @@ export default function CrocodileDentistPage() {
           </select>
         </label>
         <label>
+          จำนวนฟันผุ
+          <select
+            aria-label="จำนวนฟันผุ"
+            value={trapTeeth.length}
+            onChange={(e) => reset(toothCount, Number(e.target.value))}
+          >
+            {Array.from({ length: toothCount }, (_, index) => index + 1).map((count) => (
+              <option key={count} value={count}>{count} ซี่</option>
+            ))}
+          </select>
+        </label>
+        <label>
           สุ่มงับทันที 20%{" "}
           <input
             type="checkbox"
@@ -275,7 +331,7 @@ export default function CrocodileDentistPage() {
           />
         </label>
         <label>
-          กำหนดฟันผุรอบถัดไป
+          กำหนดตำแหน่งฟันผุ 1 ซี่ (รอบถัดไป)
           <input
             type="number"
             min={1}
@@ -299,7 +355,7 @@ export default function CrocodileDentistPage() {
             }
           />
         </label>
-        <small>เปลี่ยนจำนวนฟันจะเริ่มรอบใหม่ทันที</small>
+        <small>เปลี่ยนจำนวนฟันหรือฟันผุจะเริ่มรอบใหม่ทันที</small>
         <button
           className={styles.done}
           onClick={() => settings.current?.close()}
