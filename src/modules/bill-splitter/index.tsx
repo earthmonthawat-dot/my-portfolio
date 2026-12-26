@@ -88,12 +88,15 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
     canvas = useRef<HTMLCanvasElement>(null),
     input = useRef<HTMLInputElement>(null);
   const { people, items, restaurant, host, paid } = bill;
-  const { total, shares, error, subtotal, discount, service, vat } =
+  const { total, roundedTotal, shares, error, subtotal, discount, service, vat } =
     calculate(bill);
   const recipient = people.find((p) => p.id === host);
   const selected = shares.find((p) => p.id === payer);
   const canSave = !!items.length && !error;
   const amount = error ? "—" : money(total);
+  const roundingNote = !error && roundedTotal > total
+    ? `รวมยอดรายคนหลังปัดขึ้น ${money(roundedTotal)} (เพิ่ม ${money(roundedTotal - total)})`
+    : "";
   const update = (patch: Partial<Bill>) => {
     if (patch.host !== undefined && patch.host !== host) setAccount("");
     set({ ...bill, paid: [], ...patch });
@@ -348,7 +351,8 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
         money(service) +
         " • VAT " +
         money(vat),
-      "รวม " + amount,
+      "ยอดรวมสุทธิ " + amount,
+      ...(roundingNote ? [roundingNote] : []),
       recipient ? "โอนให้ " + recipient.name : "ยอดรายคน",
       ...shares.map(
         (p) =>
@@ -444,6 +448,7 @@ export default function BillSplitterModule({ mode }: { mode: AppThemeMode }) {
         </select>
       </label>
       <h3>ยอดรายคน</h3>
+      {roundingNote && <p>{roundingNote}</p>}
       {!shares.length && <p>เพิ่มเพื่อนและรายการเพื่อดูยอดที่ต้องจ่าย</p>}
       {shares.map((p) => (
         <div className={s.between} key={p.id}>

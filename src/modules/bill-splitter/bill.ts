@@ -77,9 +77,10 @@ export function calculate(b: Bill) {
           : Math.round((accumulated / subtotal) * total);
     const amount = boundary - allocated;
     allocated = boundary;
-    return { ...p, amount };
+    return { ...p, amount: Math.ceil(amount / 100) * 100 };
   });
-  return { subtotal, discount, service, vat, total, shares, error };
+  const roundedTotal = shares.reduce((sum, person) => sum + person.amount, 0);
+  return { subtotal, discount, service, vat, total, roundedTotal, shares, error };
 }
 export function parseReceipt(text: string) {
   return text
