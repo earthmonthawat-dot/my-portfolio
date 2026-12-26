@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Box, Drawer, IconButton, useTheme, useMediaQuery } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import { usePathname } from 'next/navigation';
+import Image from 'next/image';
+import logo from '@/app/icon.png';
 import { useAppTheme } from '@/theme/ThemeProvider';
 import Sidebar from '../organisms/Sidebar';
 import { getThemeColors, type AppThemeMode } from '@/theme/theme';
@@ -71,8 +73,9 @@ function NavigationShell({ children, mode, onToggleMode }: SidebarLayoutProps) {
           >
             <MenuIcon />
           </IconButton>
-          <Box sx={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.2rem', color: palette.primary }}>
-            MT Portfolio
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.2rem', color: palette.primary }}>
+            <Image src={logo} width={32} height={32} alt="" unoptimized />
+            Monthawat
           </Box>
         </Box>
       )}

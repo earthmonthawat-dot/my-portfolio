@@ -6,9 +6,11 @@ import { auth } from "@/lib/session";
 import { Button as MuiButton, Snackbar } from "@mui/material";
 import { flushSync } from "react-dom";
 import Link from "next/link";
+import Image from "next/image";
+import logo from "@/app/icon.png";
 import { useAccount } from "@/components/atoms/VisitorGate";
 
-import { Box, Typography, Avatar, Divider, IconButton, Tooltip } from "@mui/material";
+import { Box, Typography, Divider, IconButton, Tooltip } from "@mui/material";
 import { Button } from "antd";
 import GitHubIcon from "@mui/icons-material/GitHub";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
@@ -97,12 +99,6 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
 
   const { user } = useAccount();
   const name = user?.name.trim() || "เข้าสู่ระบบ";
-  const words = name.split(/\s+/);
-  const initials = user
-    ? [words[0], words.length > 1 ? words[words.length - 1] : ""]
-        .map(word => Array.from(word)[0] ?? "")
-        .join("").toUpperCase()
-    : "MT";
   const role = user?.admin ? "Admin" : user?.provider === "guest" ? "Guest" : "Member";
   const canOpenLog = user?.admin;
   return (
@@ -148,23 +144,20 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
           textAlign: "center",
         }}
       >
-        <Avatar
-          className={styles.avatar}
+        <Box
+          component={Image}
+          src={logo}
+          alt=""
+          unoptimized
           sx={{
             width: collapsed ? 48 : 80,
-            height: collapsed ? 48 : 80,
+            height: "auto",
             mb: collapsed ? 0 : 2,
-            border: `2px solid ${palette.primary}`,
-            boxShadow: "0 4px 14px rgba(99, 102, 241, 0.4)",
-            fontSize: "1.8rem",
-            fontWeight: "bold",
-            backgroundColor: palette.background,
-            color: palette.primary,
-            fontFamily: "Outfit, sans-serif",
+            ...(!collapsed && {
+              "@media (max-height: 680px)": { width: 64, mb: 1 },
+            }),
           }}
-        >
-          {initials}
-        </Avatar>
+        />
 
         {!collapsed && <Typography
           variant="h6"
@@ -189,7 +182,7 @@ export default function Sidebar({ mode, onToggleMode, onThemeComplete, collapsed
             mt: 0.5,
           }}
         >
-          {user ? role : "MT Portfolio"}
+          {user ? role : "Monthawat"}
         </Typography>}
       </Box>
 
