@@ -28,7 +28,7 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "My Portfolio",
+  title: "Monthawat",
   description: "A premium modern portfolio built with Next.js, Ant Design, and Material UI",
 };
 
